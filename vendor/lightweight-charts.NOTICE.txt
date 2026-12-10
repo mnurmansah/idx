@@ -1,0 +1,8 @@
+﻿TradingView Lightweight Charts(TM) v4.2.0
+Copyright (c) 2024 TradingView, Inc.
+Licensed under the Apache License, Version 2.0 (see lightweight-charts.LICENSE.txt).
+
+Vendored into IDX Swing V2 on 2026-12-04, unmodified:
+  source  npm package lightweight-charts@4.2.0, file dist/lightweight-charts.standalone.production.js
+  sha256  46FC69534EC098F095BBCD1D9A26D693D39A8B9EEFF7343536765B3DD28C2BDF
+Loaded locally (no CDN). The library only renders; all prices and indicator values come from the IDX Swing backend.

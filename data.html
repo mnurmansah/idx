@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<script>window.__V2_STATIC__=1;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDX Swing V2 · Data Center</title>
+<link rel="stylesheet" href="./v2.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idx-v2-theme')==='light'?'light':'dark'}catch(e){}</script>
+<script type="module" src="./data.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="nav" aria-label="Navigasi utama"></nav>
+  <main class="main">
+    <header class="statusbar" id="head" aria-label="Ringkasan data"><div class="skeleton" style="width:40%"></div></header>
+    <div class="content">
+
+      <section class="panel" aria-labelledby="t-feat">
+        <div class="panel-h"><h2 class="panel-t" id="t-feat">Dampak ke fitur</h2><span class="panel-src" id="src-feat"></span></div>
+        <div id="p-feat"></div>
+        <div class="panel-f" id="f-feat"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-runs">
+        <div class="panel-h"><h2 class="panel-t" id="t-runs">Pipeline harian</h2><span class="panel-src">update_runs · 20 run terakhir</span></div>
+        <div id="p-runs"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-fresh">
+        <div class="panel-h"><h2 class="panel-t" id="t-fresh">Status dataset menurut jadwal sumber</h2><span class="panel-src">idx_market.db · data/*.json · update_runs</span></div>
+        <div id="p-fresh"></div>
+        <div class="panel-f" id="f-fresh"></div>
+      </section>
+
+      <div class="row">
+        <section class="panel" aria-labelledby="t-quality">
+          <div class="panel-h"><h2 class="panel-t" id="t-quality">Data quality monitor</h2><span class="panel-src">qc.mjs · api_health_log</span></div>
+          <div id="p-quality"></div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="t-cov">
+        <div class="panel-h"><h2 class="panel-t" id="t-cov">Coverage historis per saham</h2><span class="panel-src" id="src-cov">data_coverage</span></div>
+        <div class="toolbar">
+          <label for="cst" class="muted" style="font-size:11px">Status</label><select id="cst"><option value="">Semua</option><option value="COMPLETE">COMPLETE</option><option value="PARTIAL">PARTIAL</option></select>
+          <label class="sr" for="cq">Kode saham</label><input id="cq" type="search" placeholder="Kode saham…" maxlength="10" style="width:120px" autocomplete="off">
+          <button class="btn" type="button" id="cprev">‹ Sebelumnya</button><span class="hint" id="cpage" style="margin-left:0"></span><button class="btn" type="button" id="cnext">Berikutnya ›</button>
+        </div>
+        <div id="p-cov"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-div">
+        <div class="panel-h"><h2 class="panel-t" id="t-div">Temuan kualitas: dividen ganda</h2><span class="tag warn">HANYA DITAMPILKAN</span><span class="panel-src">api_dividends</span></div>
+        <div id="p-div"></div>
+      </section>
+
+      <div class="row">
+        <section class="panel" aria-labelledby="t-ca">
+          <div class="panel-h"><h2 class="panel-t" id="t-ca">Corporate action terbaru</h2><span class="panel-src">corporate_action_events</span></div>
+          <div id="p-ca"></div>
+        </section>
+        <section class="panel" aria-labelledby="t-ksei">
+          <div class="panel-h"><h2 class="panel-t" id="t-ksei">KSEI</h2><span class="panel-src">api_holders</span></div>
+          <div id="p-ksei"></div>
+        </section>
+      </div>
+
+      <div class="row">
+        <section class="panel" aria-labelledby="t-ins">
+          <div class="panel-h"><h2 class="panel-t" id="t-ins">Transaksi orang dalam terbaru</h2><span class="panel-src">api_insiders</span></div>
+          <div id="p-ins"></div>
+        </section>
+        <section class="panel" aria-labelledby="t-dv">
+          <div class="panel-h"><h2 class="panel-t" id="t-dv">Dividen terbaru</h2><span class="panel-src">api_dividends</span></div>
+          <div id="p-dv"></div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="t-local">
+        <div class="panel-h"><h2 class="panel-t" id="t-local">Recorder, kelengkapan &amp; backup</h2><span class="tag warn">LOKAL</span></div>
+        <div id="p-local"></div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<script>window.__V2_STATIC__=1;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDX Swing V2 · Terminal</title>
+<link rel="stylesheet" href="./v2.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idx-v2-theme')==='light'?'light':'dark'}catch(e){}</script>
+<!-- TradingView Lightweight Charts v4.2.0, vendored locally (Apache-2.0): vendor/lightweight-charts.LICENSE.txt + NOTICE.txt -->
+<script src="./vendor/lightweight-charts.standalone.production.js"></script>
+<script type="module" src="./terminal.js"></script>
+</head>
+<body class="term-body">
+<header class="term-top" aria-label="Kontrol terminal">
+  <a class="term-brand" href="./index.html" title="Kembali ke Market Intelligence"><span class="brand-mark" aria-hidden="true">IS</span><b>IDX Swing</b><span class="tag info">TERMINAL</span></a>
+  <form id="pick" class="term-pick" role="search">
+    <label class="sr" for="code">Kode saham</label>
+    <input id="code" type="search" maxlength="10" autocomplete="off" placeholder="Kode…  ( / )">
+  </form>
+  <div role="group" aria-label="Timeframe grafik" id="tfs" class="seg"></div>
+  <span id="live" class="term-live"></span>
+  <span class="term-spacer"></span>
+  <button class="btn" type="button" id="pause" aria-pressed="false">Jeda refresh</button>
+  <button class="btn" type="button" id="theme">Tema</button>
+  <span class="tag warn" title="Data dari terminal Ajaib — hanya penggunaan pribadi, tidak pernah dipublikasikan">LOKAL · PRIBADI</span>
+</header>
+
+<main class="term" id="term">
+  <section class="tp t-metrics" aria-labelledby="h-metrics"><h2 class="sr" id="h-metrics">Metrik pasar</h2><div id="p-metrics" class="metrics"></div></section>
+
+  <section class="tp t-movers" aria-labelledby="h-movers">
+    <div class="tp-h"><h2 id="h-movers">Top movers</h2><span class="dotlive" aria-hidden="true"></span><span class="tp-src">trades (recorder)</span></div>
+    <div role="tablist" aria-label="Urutan top movers" id="mtabs" class="tabs"></div>
+    <div id="p-movers" class="tp-b scroll"></div>
+  </section>
+
+  <section class="tp t-index" aria-labelledby="h-index">
+    <div class="tp-h"><h2 id="h-index">Index movers</h2></div>
+    <div id="p-index" class="tp-b"></div>
+  </section>
+
+  <section class="tp t-chart" aria-labelledby="h-chart">
+    <div class="tp-h"><h2 id="h-chart">Price chart</h2><span id="chart-code" class="tag info"></span>
+      <div role="group" aria-label="Overlay" id="ovl" class="ovl"></div><span class="tp-src" id="src-chart"></span></div>
+    <div id="chart" class="chartbox"></div>
+    <div class="tp-f" id="f-chart"></div>
+  </section>
+
+  <section class="tp t-book" aria-labelledby="h-book">
+    <div class="tp-h"><h2 id="h-book">Order book</h2><span id="book-code" class="tag info"></span><span class="tp-src" id="src-book"></span></div>
+    <div id="p-book" class="tp-b scroll"></div>
+  </section>
+
+  <section class="tp t-power" aria-labelledby="h-power">
+    <div class="tp-h"><h2 id="h-power">Buy / sell power</h2><span class="tp-src">agresor dari feed</span></div>
+    <div id="p-power" class="tp-b scroll"></div>
+  </section>
+
+  <section class="tp t-dbp" aria-labelledby="h-dbp">
+    <div class="tp-h"><h2 id="h-dbp">Trade done by price</h2><span class="tag warn" title="POC/value area deskriptif dari print terekam, bukan sinyal">POC · RISET</span></div>
+    <div id="p-dbp" class="tp-b scroll"></div>
+  </section>
+
+  <section class="tp t-tape" aria-labelledby="h-tape">
+    <div class="tp-h"><h2 id="h-tape">Market tape</h2><span class="dotlive" aria-hidden="true"></span>
+      <div role="group" aria-label="Ukuran transaksi" id="tapef" class="seg sm"></div><span class="tp-src" id="src-tape"></span></div>
+    <div id="p-tape" class="tp-b scroll"></div>
+  </section>
+
+  <section class="tp t-agg" aria-labelledby="h-agg">
+    <div class="tp-h"><h2 id="h-agg">Aggressors</h2><span class="dotlive" aria-hidden="true"></span>
+      <label class="sr" for="win">Jendela</label><select id="win"><option value="5">Window 5m</option><option value="15">Window 15m</option><option value="30">Window 30m</option><option value="60">Window 60m</option></select>
+      <span class="tag warn">RESEARCH ONLY</span><span class="tp-src">rel. aktivitas vs rata-rata hari ini</span></div>
+    <div id="p-agg" class="tp-b scroll"></div>
+  </section>
+</main>
+<footer class="term-foot" id="foot"></footer>
+</body>
+</html>

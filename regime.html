@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<script>window.__V2_STATIC__=1;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDX Swing V2 · Regime &amp; Breadth</title>
+<link rel="stylesheet" href="./v2.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idx-v2-theme')==='light'?'light':'dark'}catch(e){}</script>
+<!-- TradingView Lightweight Charts v4.2.0, vendored locally (Apache-2.0): vendor/lightweight-charts.LICENSE.txt + NOTICE.txt -->
+<script src="./vendor/lightweight-charts.standalone.production.js"></script>
+<script type="module" src="./regime.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="nav" aria-label="Navigasi utama"></nav>
+  <main class="main">
+    <header class="statusbar" id="head" aria-label="Regime pasar sesi terpilih"><div class="skeleton" style="width:40%"></div></header>
+    <div class="content">
+
+      <div class="toolbar" style="border:1px solid var(--line);border-radius:8px;background:var(--panel)">
+        <span class="lbl muted" id="l-range" style="font-size:11px">Rentang grafik</span>
+        <div role="radiogroup" aria-labelledby="l-range" class="seg" id="range"></div>
+        <label for="date" class="muted" style="font-size:11px;margin-left:12px">Sesi</label>
+        <input id="date" type="date">
+        <button class="btn" type="button" id="latest">Sesi terbaru</button>
+        <span class="hint" id="hint">Klik grafik untuk memilih sesi. Rentang hanya mengubah periode tampilan, bukan definisi metrik.</span>
+      </div>
+
+      <section class="panel" aria-labelledby="t-ihsg">
+        <div class="panel-h"><h2 class="panel-t" id="t-ihsg">IHSG, SMA50, SMA200 &amp; regime</h2><span class="panel-src" id="src-ihsg">market_daily</span></div>
+        <div id="c-ihsg" class="chartbox-r"></div>
+        <div class="panel-f" id="f-ihsg"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-br">
+        <div class="panel-h"><h2 class="panel-t" id="t-br">Breadth: % saham di atas MA</h2>
+          <div role="radiogroup" aria-label="Universe breadth" class="seg" id="uni"></div>
+          <span class="panel-src">market_daily</span></div>
+        <div id="c-br" class="chartbox-r sm"></div>
+        <div class="panel-f" id="f-br"></div>
+      </section>
+
+      <div class="row">
+        <section class="panel" aria-labelledby="t-met">
+          <div class="panel-h"><h2 class="panel-t" id="t-met">Metrik sesi terpilih</h2><span class="panel-src" id="src-met"></span></div>
+          <div id="p-met"></div>
+          <div class="panel-f" id="f-met"></div>
+        </section>
+        <section class="panel" aria-labelledby="t-chg">
+          <div class="panel-h"><h2 class="panel-t" id="t-chg">Riwayat pergantian regime</h2><span class="panel-src" id="src-chg"></span></div>
+          <div id="p-chg"></div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="t-ad">
+        <div class="panel-h"><h2 class="panel-t" id="t-ad">Naik vs turun · high/low baru 250 hari · breakout/breakdown 20 hari</h2><span class="panel-src">market_daily</span></div>
+        <div id="p-ad" class="panel-b"></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

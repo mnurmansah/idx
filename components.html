@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<script>window.__V2_STATIC__=1;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDX Swing V2 · Design system</title>
+<link rel="stylesheet" href="./v2.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idx-v2-theme')==='light'?'light':'dark'}catch(e){}</script>
+<script type="module" src="./components.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="nav" aria-label="Navigasi utama"></nav>
+  <main class="main">
+    <header class="statusbar"><div class="kv"><span class="k">IDX Swing V2</span><span class="v">Design system &amp; komponen</span></div></header>
+    <div class="content">
+      <section class="panel"><div class="panel-h"><h2 class="panel-t">Token warna</h2><span class="panel-src">v2.css :root · tema gelap default, tema terang tersedia</span></div><div class="panel-b" id="c-colors"></div></section>
+      <div class="row">
+        <section class="panel"><div class="panel-h"><h2 class="panel-t">Tipografi &amp; angka</h2></div><div class="panel-b" id="c-type"></div></section>
+        <section class="panel"><div class="panel-h"><h2 class="panel-t">Tag, status &amp; banner</h2></div><div class="panel-b" id="c-tags"></div></section>
+      </div>
+      <section class="panel"><div class="panel-h"><h2 class="panel-t">State: loading · kosong · error · NOT AVAILABLE</h2><span class="panel-src">setiap panel memakai salah satu state ini</span></div><div class="g4" id="c-states" style="padding:12px 14px"></div></section>
+      <div class="row">
+        <section class="panel"><div class="panel-h"><h2 class="panel-t">Tabel (data asli /api/v2/sectors)</h2><span class="panel-src">klik judul kolom untuk mengurutkan</span></div><div id="c-table"></div></section>
+        <section class="panel"><div class="panel-h"><h2 class="panel-t">Grafik garis (data asli /api/v2/market)</h2><span class="panel-src">null = garis putus, bukan nol</span></div><div class="panel-b" id="c-chart"></div></section>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

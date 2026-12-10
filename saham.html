@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<script>window.__V2_STATIC__=1;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDX Swing V2 · Stock Detail</title>
+<link rel="stylesheet" href="./v2.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idx-v2-theme')==='light'?'light':'dark'}catch(e){}</script>
+<!-- TradingView Lightweight Charts v4.2.0, vendored locally (Apache-2.0): vendor/lightweight-charts.LICENSE.txt + NOTICE.txt -->
+<script src="./vendor/lightweight-charts.standalone.production.js"></script>
+<script type="module" src="./saham.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="nav" aria-label="Navigasi utama"></nav>
+  <main class="main">
+    <header class="statusbar" id="head" aria-label="Ringkasan saham"><div class="skeleton" style="width:40%"></div></header>
+    <div class="content">
+
+      <section class="panel" aria-labelledby="t-chart">
+        <div class="panel-h"><h2 class="panel-t" id="t-chart">Grafik harga</h2>
+          <div role="group" aria-label="Timeframe" id="tf" style="display:flex;gap:4px"></div>
+          <div role="group" aria-label="Moving average" id="mas" style="display:flex;gap:10px;align-items:center;font-size:12px"></div>
+          <span class="panel-src" id="src-chart">daily_prices</span></div>
+        <div id="chart" style="height:440px;position:relative"></div>
+        <div class="panel-f" id="f-chart"></div>
+      </section>
+
+      <div class="row">
+        <section class="panel" aria-labelledby="t-ohlc"><div class="panel-h"><h2 class="panel-t" id="t-ohlc">OHLCV &amp; indikator</h2><span class="panel-src">daily_prices · indicators_daily</span></div><div id="p-ohlc"></div></section>
+        <section class="panel" aria-labelledby="t-rs"><div class="panel-h"><h2 class="panel-t" id="t-rs">Relative strength &amp; regime saham</h2><span class="panel-src">indicators_daily · scope export</span></div><div id="p-rs"></div></section>
+        <section class="panel" aria-labelledby="t-rs26"><div class="panel-h"><h2 class="panel-t" id="t-rs26">RS26 alert</h2><span class="panel-src">rs26.db</span></div><div id="p-rs26"></div></section>
+      </div>
+
+      <div class="row">
+        <section class="panel" aria-labelledby="t-scr"><div class="panel-h"><h2 class="panel-t" id="t-scr">Ranking &amp; skor screener</h2><span class="tag">nilai engine — sama dengan daftar</span><span class="panel-src">screener_latest</span></div><div id="p-scr"></div></section>
+        <section class="panel" aria-labelledby="t-sek"><div class="panel-h"><h2 class="panel-t" id="t-sek">Konteks sektor</h2><span class="tag">proksi internal</span><span class="panel-src">sektor.ROT (export V1)</span></div><div id="p-sek"></div></section>
+        <section class="panel" aria-labelledby="t-src"><div class="panel-h"><h2 class="panel-t" id="t-src">Sesi &amp; sumber data</h2></div><div id="p-src"></div></section>
+      </div>
+
+      <section class="panel" aria-labelledby="t-setup">
+        <div class="panel-h"><h2 class="panel-t" id="t-setup">Setup &amp; sinyal · bukti historis Validation Lab</h2><span class="tag warn">HISTORIS, BUKAN FORWARD</span><span class="panel-src" id="src-setup">screener_latest · lab_summary</span></div>
+        <div id="p-setup"></div>
+        <div class="panel-f" id="f-setup"></div>
+      </section>
+
+      <div class="row">
+        <section class="panel" aria-labelledby="t-ca"><div class="panel-h"><h2 class="panel-t" id="t-ca">Corporate action &amp; dividen</h2><span class="panel-src">corporate_action_events · api_dividends</span></div><div id="p-ca"></div></section>
+        <section class="panel" aria-labelledby="t-ins"><div class="panel-h"><h2 class="panel-t" id="t-ins">Transaksi orang dalam</h2><span class="panel-src">api_insiders · 20 terbaru</span></div><div id="p-ins"></div></section>
+      </div>
+
+      <div class="row">
+        <section class="panel" aria-labelledby="t-ksei"><div class="panel-h"><h2 class="panel-t" id="t-ksei">Kepemilikan KSEI</h2><span class="panel-src">api_holders</span></div><div id="p-ksei"></div></section>
+        <section class="panel" aria-labelledby="t-of"><div class="panel-h"><h2 class="panel-t" id="t-of">Order flow per sesi</h2><span class="tag warn">RESEARCH ONLY</span><span class="panel-src">orderflow.db · idx_ticks</span></div><div id="p-of"></div></section>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

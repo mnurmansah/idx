@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<script>window.__V2_STATIC__=1;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDX Swing V2 · RS26 Alert</title>
+<link rel="stylesheet" href="./v2.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idx-v2-theme')==='light'?'light':'dark'}catch(e){}</script>
+<script type="module" src="./rs26.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="nav" aria-label="Navigasi utama"></nav>
+  <main class="main">
+    <header class="statusbar" id="head" aria-label="Ringkasan RS26"><div class="skeleton" style="width:40%"></div></header>
+    <div class="content">
+
+      <div class="banner info">INFORMATIONAL ONLY — NOT A TRADING SIGNAL. Alert RS26 tidak mengubah ranking, skor, entry, exit, maupun position sizing. "Alert" di sini = daftar event di aplikasi; tidak ada notifikasi keluar.</div>
+      <div id="banner"></div>
+
+      <section class="panel" aria-labelledby="t-ev">
+        <div class="panel-h"><h2 class="panel-t" id="t-ev">Event RS26@1 (A1)</h2><span class="panel-src" id="src-ev" aria-live="polite"></span></div>
+        <form id="filters" class="filters" role="search" onsubmit="return false">
+          <div class="fld"><label for="f-q">Kode saham</label><input id="f-q" type="search" maxlength="10" autocomplete="off" placeholder="mis. VOKS"></div>
+          <div class="fld"><label for="f-ses">Sesi sinyal</label><select id="f-ses"><option value="">Semua sesi</option></select></div>
+          <div class="fld"><label for="f-sek">Sektor</label><select id="f-sek"><option value="">Semua sektor</option></select></div>
+          <div class="fld"><label for="f-reg">Regime saat sinyal</label><select id="f-reg"><option value="">Semua</option></select></div>
+          <div class="fld"><label for="f-el">Eligible</label><select id="f-el"><option value="">Semua</option><option value="1">ya</option><option value="0">tidak</option></select></div>
+          <div class="fld"><label for="f-st">Status forward</label><select id="f-st"><option value="">Semua</option></select></div>
+          <button class="btn" type="button" id="f-reset">Reset</button>
+        </form>
+        <div id="p-ev"></div>
+        <div class="panel-f" id="f-ev"></div>
+      </section>
+
+      <div class="row">
+        <section class="panel" aria-labelledby="t-def">
+          <div class="panel-h"><h2 class="panel-t" id="t-def">Definisi (dikunci)</h2><span class="panel-src" id="src-def"></span></div>
+          <div id="p-def" class="panel-b" style="font-size:12px;gap:5px"></div>
+        </section>
+        <section class="panel" aria-labelledby="t-reg">
+          <div class="panel-h"><h2 class="panel-t" id="t-reg">Bukti historis per regime</h2><span class="tag warn">HISTORIS, BUKAN FORWARD</span></div>
+          <div id="p-reg" class="panel-b" style="font-size:12px;gap:5px"></div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

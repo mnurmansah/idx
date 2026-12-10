@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<script>window.__V2_STATIC__=1;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDX Swing V2 · Watchlist</title>
+<link rel="stylesheet" href="./v2.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idx-v2-theme')==='light'?'light':'dark'}catch(e){}</script>
+<script type="module" src="./watchlist.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="nav" aria-label="Navigasi utama"></nav>
+  <main class="main">
+    <header class="statusbar" id="head" aria-label="Ringkasan watchlist"><div class="skeleton" style="width:40%"></div></header>
+    <div class="content">
+
+      <div id="banner"></div>
+
+      <section class="panel" aria-labelledby="t-wl">
+        <div class="panel-h"><h2 class="panel-t" id="t-wl">Watchlist</h2>
+          <span class="tag" id="scope"></span>
+          <span class="panel-src" id="count" aria-live="polite"></span></div>
+        <div class="toolbar">
+          <a class="btn" href="./peluang.html">+ Tambah dari Stock Opportunity</a>
+          <button class="btn" type="button" id="exp">Ekspor JSON</button>
+          <label class="btn" for="imp" tabindex="0" id="imp-l">Impor JSON</label><input id="imp" type="file" accept="application/json,.json" class="sr">
+          <span class="hint" id="io-msg" role="status"></span>
+        </div>
+        <div id="list"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-how">
+        <div class="panel-h"><h2 class="panel-t" id="t-how">Cara membaca</h2></div>
+        <div class="panel-b" id="how" style="font-size:12px;gap:6px"></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

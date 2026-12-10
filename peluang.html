@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<script>window.__V2_STATIC__=1;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IDX Swing V2 · Stock Opportunity</title>
+<link rel="stylesheet" href="./v2.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idx-v2-theme')==='light'?'light':'dark'}catch(e){}</script>
+<script type="module" src="./peluang.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="nav" aria-label="Navigasi utama"></nav>
+  <main class="main">
+    <header class="statusbar" id="head" aria-label="Konteks data screener"><div class="skeleton" style="width:40%"></div></header>
+    <div class="content">
+
+      <div id="banner"></div>
+
+      <section class="panel" aria-labelledby="t-filter">
+        <div class="panel-h"><h2 class="panel-t" id="t-filter">Filter</h2>
+          <span class="panel-src">Filter hanya menyaring daftar ini; tidak mengubah universe, skor, maupun metrik pasar.</span></div>
+        <form id="filters" class="filters" role="search" onsubmit="return false">
+          <div class="fld"><label for="f-q">Kode / nama</label><input id="f-q" type="search" autocomplete="off" placeholder="mis. BBCA atau Bank…  ( / )" maxlength="40"></div>
+          <div class="fld"><label for="f-sek">Sektor</label><select id="f-sek"><option value="">Semua sektor</option></select></div>
+          <div class="fld"><label for="f-ma20">MA20</label><select id="f-ma20"><option value="">Semua</option><option value="1">Close di atas MA20</option><option value="0">Close di bawah MA20</option></select></div>
+          <div class="fld"><label for="f-ma200">MA200</label><select id="f-ma200"><option value="">Semua</option><option value="1">Close di atas MA200</option><option value="0">Close di bawah MA200</option></select></div>
+          <div class="fld chk"><input id="f-rs26" type="checkbox"><label for="f-rs26">Hanya yang punya alert RS26 <span class="tag info">INFO</span></label></div>
+          <div class="fld"><span class="lbl" id="l-op">Gabungan setup</span>
+            <div role="radiogroup" aria-labelledby="l-op" class="seg" id="f-op"></div></div>
+          <button class="btn" type="button" id="f-reset">Reset filter</button>
+        </form>
+        <div class="setup-pick" id="f-setups" role="group" aria-label="Filter setup (sinyal engine)"></div>
+        <div class="panel-f" id="f-setup-note"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-list">
+        <div class="panel-h"><h2 class="panel-t" id="t-list">Stock Opportunity</h2><span class="tag">ranking engine — formula tidak diubah</span>
+          <span id="sortinfo"></span><span class="panel-src" id="count" aria-live="polite"></span></div>
+        <div id="list"></div>
+        <div class="pager" id="pager"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-meta">
+        <div class="panel-h"><h2 class="panel-t" id="t-meta">Sumber &amp; definisi</h2></div>
+        <div id="meta" class="panel-b"></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>
