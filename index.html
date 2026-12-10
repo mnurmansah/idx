@@ -1,83 +1,902 @@
 <!doctype html>
-<html lang="id" data-theme="dark">
-<head>
-<script>window.__V2_STATIC__=1;</script>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IDX Swing V2 · Market Intelligence</title>
-<link rel="stylesheet" href="./v2.css">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('idx-v2-theme')==='light'?'light':'dark'}catch(e){}</script>
-<script type="module" src="./index.js"></script>
-</head>
-<body>
-<div class="app">
-  <nav class="rail" id="nav" aria-label="Navigasi utama"></nav>
-  <main class="main" id="main">
-    <header class="statusbar" id="status" aria-label="Status pasar"><div class="skeleton" style="width:40%"></div></header>
-    <div class="content">
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ringkasan · IDX Swing</title>
+<meta name="color-scheme" content="light dark">
+<style>
+/* ── GERBANG FORMALITAS ────────────────────────────────────────────────────
+   Ini BUKAN keamanan. Kata sandinya ada di dalam berkas yang dikirim ke peramban,
+   jadi siapa pun yang membuka view-source bisa membacanya. Gunanya cuma satu:
+   isi dasbor tidak langsung terpampang begitu tautannya dibuka. Jangan pernah
+   menaruh sesuatu yang benar-benar rahasia di belakang gerbang seperti ini. */
+html.terkunci body{overflow:hidden}
+/* Isi diburamkan, bukan disembunyikan: yang dituju adalah "tidak terbaca", bukan
+   "tidak ada". Halaman kosong terbaca seperti situs rusak. */
+html.terkunci .app{filter:blur(9px);pointer-events:none;user-select:none}
+html:not(.terkunci) .gerbang{display:none}
+.gerbang{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px)}
+.gerbang-k{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:310px;
+  padding:26px 24px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.gerbang-k .logo{width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  border-radius:9px;background:var(--emas);color:#fff;font:700 11px/1 var(--sans);letter-spacing:.02em}
+.gerbang-k h1{margin:2px 0 0;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.gerbang-k p{margin:0 0 4px;font-size:12px;line-height:1.5;color:var(--muted);text-align:center}
+/* 16px supaya iOS tidak memperbesar halaman saat kolom disentuh. */
+.gerbang-k input{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);
+  border-radius:var(--r-s);background:var(--panel2);color:var(--ink);font:inherit;font-size:16px}
+.gerbang-k input:focus{outline:0;border-color:var(--emas-line);box-shadow:0 0 0 3px var(--emas-soft)}
+.gerbang-k button{width:100%;height:40px;border:0;border-radius:var(--r-s);background:var(--emas);
+  color:#fff;font:600 13px/1 var(--sans);cursor:pointer}
+.gerbang-k button:hover{filter:brightness(.96)}
+.gerbang-k em{font-style:normal;font-size:11.5px;color:var(--down)}
+.gerbang-k.salah{animation:goyang .3s}
+@keyframes goyang{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.gerbang-k.salah{animation:none}}
 
-      <div class="toolbar" style="border:1px solid var(--line);border-radius:8px;background:var(--panel)">
-        <label class="sr" for="q">Filter saham di halaman ini</label>
-        <input id="q" type="search" placeholder="Filter kode saham…   ( / )" autocomplete="off" style="width:220px">
-        <label for="fsek" class="muted" style="font-size:11px">Sektor</label>
-        <select id="fsek"><option value="">Semua sektor</option></select>
-        <span class="hint" id="fhint">Filter berlaku untuk Stock Opportunity</span>
-      </div>
+:root{color-scheme:light;
+ /* Krem hangat, bukan abu netral. Perbedaannya kecil di satu petak warna dan besar di seluruh
+    layar: abu membuat kartu putih terlihat kotor, krem membuatnya terlihat terangkat. */
+ --bg:#faf8f3;--panel:#ffffff;--panel2:#f7f4ec;--panel3:#efebe0;--zebra:#fcfbf7;
+ --ink:#1a1a17;--ink2:#4a4843;--muted:#8a867a;--line:#e7e2d5;--line2:#f1ede3;
+ --dot:#e2ddcd;                 /* titik kisi latar */
+ /* Aksen emas. --accent dipakai fokus & garis aktif; --emas dipakai tombol utama, yang teksnya
+    GELAP bukan putih — emas terlalu terang untuk teks putih dan kontrasnya jatuh di bawah 4,5:1. */
+ --accent:#b8922f;--link:#6b5a1f;--accent-soft:#f6efd9;
+ --emas:#e3c264;--emas-ink:#3a2f0f;--emas-line:#d3ad45;--emas-soft:#fbf5e3;
+ --up:#1f8a4c;--up-soft:#e6f4ea;--down:#c0392b;--down-soft:#fbeae8;--warn:#9a6b12;--warn-soft:#fbf2dd;--info:#b8922f;
+ --buy:var(--up);--avoid:var(--down);--watch:var(--warn);
+ /* Satu keluarga huruf untuk seluruh situs: IBM Plex Serif, di-host sendiri di fonts/.
+    Angka tetap sejajar lewat font-variant-numeric:tabular-nums di body (Plex punya tabular figures),
+    jadi --mono tidak lagi perlu huruf monospace terpisah. */
+ /* tinggi bar atas yang lengket — dipakai halaman lain untuk offset sticky.
+    SEBELUM 15 Sep 2026 variabel ini TIDAK PERNAH didefinisikan, jadi calc(var(--tbh) + …) tidak sah
+    dan seluruh aturan top-nya dibuang peramban: daftar Scope yang "sticky" sebenarnya ikut tergulir. */
+ --tbh:56px;                    /* tinggi bar atas — dipakai halaman lain utk offset sticky */
+ --relw:216px;                  /* lebar rel kiri */
+ /* Sans, bukan serif. Huruf Plex Serif tetap di-host di fonts/ dan @font-face-nya tetap ada di
+    bawah supaya pembalikan cuma soal mengubah dua baris ini — tapi ia tidak lagi diunduh, karena
+    tidak ada yang merujuknya. */
+ --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --mono:ui-monospace,"SF Mono","Segoe UI Mono","Roboto Mono",Menlo,Consolas,monospace;
+ --r:10px;--r-s:8px;--r-xs:6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="azure"]){color-scheme:dark;
+ --bg:#15181c;--panel:#1c2026;--panel2:#242931;--panel3:#2d333c;--zebra:#1f242a;--ink:#e9edf2;--ink2:#b9c2cc;--muted:#84909d;--line:#2d343d;--line2:#252b33;
+ --dot:#252c34;
+ --accent:#e3c264;--link:#e6cf86;--accent-soft:#2b2a1e;
+ --emas:#e3c264;--emas-ink:#1a1a10;--emas-line:#c8a742;--emas-soft:#2b2a1e;
+ --up:#4cc06a;--up-soft:#16281a;--down:#e87a6a;--down-soft:#331b18;--warn:#e0ae55;--warn-soft:#2f2718;--info:#e3c264}}
+:root[data-theme="slate"]{color-scheme:dark;
+ --bg:#15181c;--panel:#1c2026;--panel2:#242931;--panel3:#2d333c;--zebra:#1f242a;--ink:#e9edf2;--ink2:#b9c2cc;--muted:#84909d;--line:#2d343d;--line2:#252b33;
+ --dot:#252c34;
+ --accent:#e3c264;--link:#e6cf86;--accent-soft:#2b2a1e;
+ --emas:#e3c264;--emas-ink:#1a1a10;--emas-line:#c8a742;--emas-soft:#2b2a1e;
+ --up:#4cc06a;--up-soft:#16281a;--down:#e87a6a;--down-soft:#331b18;--warn:#e0ae55;--warn-soft:#2f2718;--info:#e3c264}
+/* AZURE — terang berrona biru dingin. Aksen ikut biru: emas di atas latar biru terbaca sebagai
+   sisa tema lain, bukan pilihan. Nama token --emas di sini berarti "isian aksen utama", bukan
+   warnanya secara harfiah; mengganti namanya akan memaksa menyunting sembilan halaman. */
+:root[data-theme="azure"]{color-scheme:light;
+ --bg:#f4f7fc;--panel:#ffffff;--panel2:#eaf1fa;--panel3:#dbe7f5;--zebra:#fafcff;
+ --ink:#101825;--ink2:#3c4a5c;--muted:#78879a;--line:#dbe5f1;--line2:#eef3f9;
+ --dot:#d5e1f0;
+ --accent:#2f6fd0;--link:#1f5bb5;--accent-soft:#e3eefc;
+ --emas:#3b82d6;--emas-ink:#ffffff;--emas-line:#2f6fd0;--emas-soft:#e3eefc;
+ --up:#1f8a4c;--up-soft:#e4f3ea;--down:#c0392b;--down-soft:#fbeae8;--warn:#9a6b12;--warn-soft:#fbf2dd;--info:#2f6fd0}
+/* INDIGO — gelap berrona nila, aksennya lavender. */
+:root[data-theme="indigo"]{color-scheme:dark;
+ --bg:#14141f;--panel:#1b1b2a;--panel2:#222235;--panel3:#2b2b41;--zebra:#1e1e2e;
+ --ink:#ecebf7;--ink2:#bdb9d3;--muted:#8681a5;--line:#2f2e47;--line2:#26253a;
+ --dot:#282744;
+ --accent:#a99bf5;--link:#c2b8ff;--accent-soft:#262042;
+ --emas:#a99bf5;--emas-ink:#15112a;--emas-line:#8f7fe8;--emas-soft:#262042;
+ --up:#4cc06a;--up-soft:#17281f;--down:#f08a7a;--down-soft:#361d22;--warn:#e0ae55;--warn-soft:#2e2718;--info:#a99bf5}
+@font-face{font-family:"IBM Plex Serif";font-style:italic;font-weight:400;font-display:swap;src:url("fonts/plex-serif-400-italic.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Serif";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/plex-serif-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Serif";font-style:normal;font-weight:600;font-display:swap;src:url("fonts/plex-serif-600.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Serif";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/plex-serif-700.woff2") format("woff2")}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.55 var(--sans);
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:2px}
+button{font:inherit;color:inherit}
+/* ── kerangka: rel kiri + bar atas ──────────────────────────────────────── */
+/* Latar memakai KISI TITIK, bukan warna rata. Ia nyaris tak terlihat pada satu petak dan
+   memberi tekstur yang membuat kartu putih terbaca sebagai lapisan di atasnya. */
+body{background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:22px 22px;background-attachment:fixed}
+.app{display:flex;min-height:100vh;align-items:flex-start}
 
-      <div class="row" id="sec-regime">
-        <section class="panel" aria-labelledby="t-regime">
-          <div class="panel-h"><h2 class="panel-t" id="t-regime">Market Regime</h2><span class="panel-src">market_daily · JKSE vs SMA50/SMA200</span><a class="btn" href="./regime.html">Detail ›</a></div>
-          <div id="p-regime"></div>
-        </section>
-        <section class="panel" aria-labelledby="t-breadth">
-          <div class="panel-h"><h2 class="panel-t" id="t-breadth">Market Breadth</h2><span class="panel-src" id="src-breadth">market_daily</span><a class="btn" href="./regime.html">Detail ›</a></div>
-          <div id="p-breadth"></div>
-        </section>
-      </div>
+.side{position:sticky;top:0;flex:0 0 var(--relw);width:var(--relw);height:100vh;display:flex;flex-direction:column;
+  background:var(--panel);border-right:1px solid var(--line);z-index:40}
+.side-h{display:flex;align-items:center;gap:8px;height:var(--tbh);padding:0 12px;border-bottom:1px solid var(--line2)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--ink);letter-spacing:-.015em;min-width:0}
+.brand:hover{text-decoration:none}
+.logo{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:var(--r-xs);
+  background:linear-gradient(140deg,var(--emas),var(--emas-line));color:var(--emas-ink);font:800 9.5px/1 var(--sans);letter-spacing:.02em;flex:0 0 auto}
+.bnama{white-space:nowrap;overflow:hidden}
+.side-t{margin-left:auto;width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--line);
+  border-radius:var(--r-xs);background:var(--panel);color:var(--muted);cursor:pointer;font-size:12px;line-height:1;flex:0 0 auto}
+.side-t:hover{color:var(--ink);border-color:var(--muted)}
 
-      <div class="row wide">
-        <section class="panel" aria-labelledby="t-sektor">
-          <div class="panel-h"><h2 class="panel-t" id="t-sektor">Sektor — rotasi</h2>
-            <span class="panel-src"><label class="sr" for="sekmode">Jendela</label><select id="sekmode"><option value="daily">Harian</option><option value="fived">5 hari</option></select></span><a class="btn" href="./sektor.html">Detail &amp; heatmap ›</a></div>
-          <div id="p-sektor"></div>
-          <div class="panel-f">RS dari engine sektor.ROT (halaman Sektor V1). Indeks sektor resmi belum ada di database.</div>
-        </section>
-        <section class="panel" aria-labelledby="t-opp">
-          <div class="panel-h"><h2 class="panel-t" id="t-opp">Stock Opportunity</h2><span class="tag">skor engine — formula tidak diubah</span><span class="panel-src" id="src-opp">screener_latest</span><a class="btn" href="./peluang.html">Lihat semua &amp; filter ›</a></div>
-          <div id="p-opp"></div>
-          <div class="panel-f" id="f-opp"></div>
-        </section>
-      </div>
+.nav{display:flex;flex-direction:column;gap:1px;padding:10px 8px;overflow-y:auto;overflow-x:hidden;flex:1;min-height:0}
+.nv{display:flex;align-items:center;gap:9px;height:33px;padding:0 9px;border-radius:var(--r-s);
+  color:var(--ink2);font-weight:500;font-size:12.5px;white-space:nowrap;min-width:0}
+.nv:hover{color:var(--ink);background:var(--panel2);text-decoration:none}
+/* Aktif = latar emas lembut + garis kiri, BUKAN latar emas penuh: item aktif harus terbaca
+   sebagai posisi sekarang, bukan sebagai tombol yang menunggu ditekan. */
+.nv.on{color:var(--ink);background:var(--emas-soft);font-weight:600;box-shadow:inset 2px 0 0 var(--emas-line)}
+.nv.soon{color:var(--muted);font-weight:400;cursor:default}
+.nv svg{flex:0 0 16px;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.nv.on svg{opacity:1}
+.nv span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nv b{margin-left:auto;font:600 10px/1 var(--sans);color:var(--muted);background:var(--panel2);
+  border:1px solid var(--line);border-radius:999px;padding:2px 6px;flex:0 0 auto}
+.nv.on b{background:var(--panel);border-color:var(--emas-line);color:var(--ink2)}
 
-      <div class="row">
-        <section class="panel" aria-labelledby="t-setup">
-          <div class="panel-h"><h2 class="panel-t" id="t-setup">Setup Discovery</h2><span class="panel-src" id="src-setup">signals.mjs · lab_summary</span><a class="btn" href="./setup.html">Detail &amp; anggota ›</a></div>
-          <div id="p-setup"></div>
-          <div class="panel-f" id="f-setup"></div>
-        </section>
-        <section class="panel" aria-labelledby="t-rs26">
-          <div class="panel-h"><h2 class="panel-t" id="t-rs26">Relative Strength 26 Week High</h2><span class="panel-src" id="src-rs26">rs26.db</span><a class="btn" href="./rs26.html">Semua event ›</a></div>
-          <div id="p-rs26"></div>
-        </section>
-      </div>
+/* dilipat: hanya ikon */
+.app.tutup{--relw:56px}
+.app.tutup .bnama,.app.tutup .nv span,.app.tutup .nv b{display:none}
+.app.tutup .nv{justify-content:center;padding:0}
+/* Kepala rel jadi KOLOM saat terlipat: logo di atas, tombol di bawahnya. Versi pertama memakai
+   position:absolute dan tombolnya mendarat tepat di atas item nav pertama. */
+.app.tutup .side-h{flex-direction:column;height:auto;padding:10px 8px;gap:8px;justify-content:flex-start}
+.app.tutup .side-t{margin-left:0}
+.app.tutup .brand{gap:0;justify-content:center}
 
-      <div class="row">
-        <section class="panel" aria-labelledby="t-of">
-          <div class="panel-h"><h2 class="panel-t" id="t-of">Order Flow Intelligence</h2><span class="tag warn">RESEARCH ONLY</span><span class="panel-src">orderflow.db · recorder</span><a class="btn" href="./orderflow.html">Detail &amp; gap ›</a></div>
-          <div id="p-of"></div>
-        </section>
-        <section class="panel" aria-labelledby="t-ai">
-          <div class="panel-h"><h2 class="panel-t" id="t-ai">AI Learning — status apa adanya</h2><span class="panel-src"><a href="./ai.html">Buka AI Learning ›</a></span></div>
-          <div id="p-ai"></div>
-        </section>
-        <section class="panel" aria-labelledby="t-health">
-          <div class="panel-h"><h2 class="panel-t" id="t-health">System Health</h2><span class="panel-src"><a href="./data.html">Buka Data Center ›</a></span></div>
-          <div id="p-health"></div>
-        </section>
-      </div>
+/* Kaki rel: kredit pembuat. margin-top:auto membuatnya menempel di DASAR berapa pun jumlah item
+   nav — tanpa itu ia mengambang tepat di bawah item terakhir dan terbaca seperti nav ke-11. */
+/* Satu baris, kecil, sunyi. Padding kirinya 12px supaya sejajar dgn logo di kepala rel, bukan
+   dgn teks item nav yang bergeser 9px lagi ke dalam oleh paddingnya sendiri. */
+.side-f{margin-top:auto;padding:10px 12px 12px;border-top:1px solid var(--line2);
+  font-size:10.5px;line-height:1.4;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Rel terlipat: disembunyikan seluruhnya. Pada rel 56px baris ini hanya bisa tampil terpotong,
+   dan kredit yang terpotong lebih buruk daripada kredit yang tidak tampil. */
+.app.tutup .side-f{display:none}
 
-    </div>
-  </main>
+.wrap{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{padding:0 20px;height:var(--tbh);display:flex;align-items:center;gap:12px;min-width:0}
+.cari{display:flex;align-items:center;gap:7px;height:34px;width:min(360px,38vw);padding:0 12px;
+  border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.cari:focus-within{border-color:var(--emas-line);box-shadow:0 0 0 3px var(--emas-soft)}
+.cari input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:12.5px}
+.cari input::placeholder{color:var(--muted)}
+.cari kbd{font:600 10px/1 var(--sans);border:1px solid var(--line);border-radius:var(--r-xs);padding:3px 6px;color:var(--muted)}
+.stempel{margin-left:auto;display:flex;gap:7px;align-items:center;min-width:0;overflow:hidden;flex-shrink:1}
+.st{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;
+  white-space:nowrap;background:var(--panel)}
+.st b{color:var(--ink);font-weight:600;font-size:11px}.st i{font-style:normal}
+.st.old{border-color:var(--warn);background:var(--warn-soft)}
+.wr{color:var(--warn);font-weight:600;font-style:normal}
+.tema-w{position:relative;flex:0 0 auto}
+.tema{width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);
+  border-radius:999px;background:var(--panel);cursor:pointer;color:var(--ink2)}
+.tema:hover{border-color:var(--muted);color:var(--ink)}
+.tema svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
+.tema[aria-expanded="true"]{border-color:var(--emas-line);background:var(--emas-soft);color:var(--ink)}
+.tema-m{position:absolute;right:0;top:calc(100% + 7px);min-width:172px;padding:6px;z-index:60;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r-s);
+  box-shadow:0 10px 28px rgba(0,0,0,.13),0 2px 6px rgba(0,0,0,.06)}
+.tema-m button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;
+  border:0;border-radius:var(--r-xs);background:transparent;color:var(--ink2);
+  font:500 12.5px/1 var(--sans);cursor:pointer;text-align:left}
+.tema-m button span{flex:1}
+.tema-m button:hover{background:var(--panel2);color:var(--ink)}
+/* Centang hanya terlihat di item aktif. Ia SELALU ada di markup (bukan disisipkan saat dipilih)
+   supaya lebar menu tidak melompat ketika pilihan berpindah. */
+.tema-m button svg{width:15px;height:15px;stroke:var(--up);fill:none;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;visibility:hidden;flex:0 0 auto}
+.tema-m button[aria-checked="true"]{color:var(--ink);font-weight:600}
+.tema-m button[aria-checked="true"] svg{visibility:visible}
+
+.content{flex:1;padding:20px 20px 36px;max-width:1560px;width:100%}
+.ft{border-top:1px solid var(--line);background:var(--panel2)}
+.ft-in{padding:14px 20px 20px;color:var(--muted);font-size:11px}
+.env-f{display:inline-block;margin-right:8px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel);font-size:10.5px;font-weight:600;color:var(--ink2)}
+.env-f.netlify{color:#0e7490;border-color:#bfe3ea}
+.env-f.lokal{color:var(--warn);border-color:var(--warn)}
+.env-f.pages{color:var(--down);border-color:var(--down)}
+.env-l{margin-right:8px;font-size:10.5px;font-weight:600}
+
+/* tombol utama emas — dipakai halaman utk aksi tunggal per blok */
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:var(--r-s);
+  border:1px solid var(--line);background:var(--panel);color:var(--ink2);font:600 12px/1 var(--sans);cursor:pointer}
+.btn:hover{border-color:var(--muted);color:var(--ink);text-decoration:none}
+.btn.emas{background:var(--emas);border-color:var(--emas-line);color:var(--emas-ink)}
+.btn.emas:hover{filter:brightness(.96)}
+
+@media(max-width:860px){
+  .app{--relw:56px}
+  .bnama,.nv span,.nv b{display:none}
+  .nv{justify-content:center;padding:0}
+  .side-h{padding:0 8px;justify-content:center}.side-t{display:none}
+  /* Kaki rel disembunyikan di layar sempit, alasan yang sama dgn rel terlipat. */
+  .side-f{display:none}
+  .content{padding:14px 12px 30px}.top-in{padding:0 12px}.cari{width:auto;flex:1}
+}
+/* ── tipografi & blok ── */
+h1{font-size:26px;margin:4px 0 0;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.h1-sub{color:var(--muted);font-size:12.5px;margin:6px 0 18px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:26px 0 10px}
+.sec-h h2{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
+.sec-h p{margin:0;color:var(--muted);font-size:12.5px}
+.sec-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+/* Bagian tingkat-atas: kartu putih membulat dgn jarak antar blok yang lega. Kelas .blok sudah
+   dipakai halaman ringkasan; di sini ia dinaikkan jadi kartu, bukan sekadar pembungkus. */
+.blok{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin:0 0 16px}
+.blok-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 4px}
+.blok-h h2{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
+.blok-h .meta{color:var(--muted);font-size:12px}
+/* pil — dipakai utk tautan lanjutan & penyaring cepat, sama seperti "Popular stock screens" */
+.pil{display:inline-flex;align-items:center;height:30px;padding:0 13px;border:1px solid var(--line);
+  border-radius:999px;background:var(--panel);color:var(--ink2);font-size:12px;font-weight:500}
+.pil:hover{border-color:var(--emas-line);background:var(--emas-soft);color:var(--ink);text-decoration:none}
+.card.tight{overflow:auto}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.card-h h3{margin:0;font-size:12px;font-weight:700}.card-h .more{font-size:11px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start}
+.note{border-left:3px solid var(--accent);background:var(--panel);border:1px solid var(--line);border-left-width:3px;border-radius:var(--r);padding:7px 10px;font-size:11.5px;color:var(--ink2)}
+.note.warn{border-left-color:var(--warn)}.note.bad{border-left-color:var(--down)}.note.good{border-left-color:var(--up)}.note b{color:var(--ink)}
+.muted{color:var(--muted)}.mono{font-family:var(--mono)}
+.kosong{padding:14px;text-align:center;color:var(--muted);font-size:11.5px}
+/* ── angka & arah ── */
+.num{font-variant-numeric:tabular-nums}
+.pos,.num.pos{color:var(--up)}.neg,.num.neg{color:var(--down)}.flat{color:var(--muted)}.num.hi{font-weight:700;color:var(--ink)}
+/* ── bar statistik pasar (finviz) ── */
+.mkbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.mk{padding:7px 10px;border-right:1px solid var(--line2);min-width:0}.mk:last-child{border-right:0}
+.mk-l{font-size:10.5px;color:var(--muted);white-space:nowrap;display:flex;justify-content:space-between;gap:6px}
+.mk-l b{color:var(--ink);font-family:var(--mono);font-weight:600}
+.mk-m{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--panel3);margin:5px 0 4px}
+.mk-m i{display:block;height:100%}.mk-m .a{background:var(--up)}.mk-m .b{background:var(--down)}.mk-m .c{background:var(--accent)}
+.mk-v{display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums}
+/* ── kartu dekomposisi indeks: strip metrik + dua kolom berdampingan ── */
+.idxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));border-bottom:1px solid var(--line)}
+.idxg>div{padding:9px 12px;border-right:1px solid var(--line2);min-width:0}
+.idxg>div:last-child{border-right:0}
+.idxg span{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.idxg b{display:block;margin-top:5px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.idxg em{display:block;margin-top:4px;font-style:normal;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idxs{display:grid;grid-template-columns:1fr 1fr}
+.idxs>div{padding:10px 12px;min-width:0}
+.idxs>div+div{border-left:1px solid var(--line2)}
+.idxs h4{margin:0 0 8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;align-items:baseline;gap:6px}
+.idxs h4 i{font-style:normal;font-weight:500;letter-spacing:0;text-transform:none;font-size:10.5px;opacity:.8}
+.idxs .strip{gap:4px}
+@media(max-width:700px){.idxs{grid-template-columns:1fr}.idxs>div+div{border-left:0;border-top:1px solid var(--line2)}}
+/* ── ubin ── */
+.ubin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ubin{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;min-width:0}
+.ubin-l{font-size:10.5px;color:var(--muted);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubin-v{font-size:18px;font-weight:600;line-height:1.1}.ubin-v small{font-size:11px;color:var(--muted);font-weight:500;margin-left:3px}
+.ubin-b{display:flex;align-items:center;gap:6px;margin-top:5px;min-height:16px;flex-wrap:wrap}
+.ubin-d{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:999px;background:var(--panel2)}
+.ubin-d.good{color:var(--up);background:var(--up-soft)}.ubin-d.bad{color:var(--down);background:var(--down-soft)}.ubin-d i{font-style:normal;color:var(--muted);font-weight:500}
+.ubin-s{font-size:10.5px;color:var(--muted)}.ubin-t{margin-left:auto}
+.ubin.on .ubin-v{color:var(--up)}.ubin.off .ubin-v{color:var(--down)}.ubin.trans .ubin-v{color:var(--warn)}
+.spark path{fill:none;stroke:var(--muted);stroke-width:1.3;opacity:.85}.spark circle{fill:var(--accent)}.spark.up path{stroke:var(--up)}.spark.down path{stroke:var(--down)}
+/* ── chip · tag · skor ── */
+.chip{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:3px;border:1px solid var(--line);background:var(--panel2);color:var(--ink2);white-space:nowrap}
+.chip.good{color:var(--up);background:var(--up-soft);border-color:transparent}.chip.bad{color:var(--down);background:var(--down-soft);border-color:transparent}
+.chip.warn{color:var(--warn);background:var(--warn-soft);border-color:transparent}.chip.info{color:var(--link);background:var(--accent-soft);border-color:transparent}
+.chip.ink{color:var(--bg);background:var(--ink);border-color:transparent}
+.tag{display:inline-block;font-size:10px;font-weight:600;line-height:1;padding:3px 6px;border-radius:3px;background:var(--panel2);color:var(--ink2);white-space:nowrap}
+.tag.t-green,.tag.f-akum,.tag.t-mf,.tag.t-working{color:var(--up);background:var(--up-soft)}
+.tag.t-lpmdiv,.tag.f-distrib,.tag.t-avoid,.tag.t-mf-{color:var(--down);background:var(--down-soft)}
+.tag.f-net,.tag.t-caution{color:var(--warn);background:var(--warn-soft)}.tag.t-held{color:var(--link);background:var(--accent-soft)}
+.skor{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:34px;font-variant-numeric:tabular-nums}
+.skor b{font-weight:700;font-size:12px;line-height:1.1}.skor em{font-style:normal;font-size:9.5px;color:var(--muted);font-weight:600}
+.skor::after{content:"";display:block;width:100%;height:2px;border-radius:1px;margin-top:2px;background:linear-gradient(90deg,var(--accent) var(--v),var(--line2) var(--v))}
+.sym{font-weight:700;font-family:var(--mono);font-size:12px;color:var(--link)}
+.es{font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:3px;background:var(--panel2);color:var(--ink2)}
+.es-trend{color:var(--up);background:var(--up-soft)}.es-pullback{color:var(--link);background:var(--accent-soft)}.es-accum{color:var(--warn);background:var(--warn-soft)}.es-extended{color:var(--muted)}.es-avoid{color:var(--down);background:var(--down-soft)}
+.rd-flag{display:inline-block;font-size:10px;font-weight:600;padding:2px 5px;border-radius:3px;background:var(--panel2);color:var(--ink2);margin:0 2px 0 0}
+.rd-flag.rf-bad{color:var(--down);background:var(--down-soft)}.rd-flag.rf-warn{color:var(--warn);background:var(--warn-soft)}.rd-flag.rf-thin{color:var(--muted)}.rd-flag.rf-good{color:var(--up);background:var(--up-soft)}
+.rd-why{display:inline-block;font-size:10.5px;color:var(--ink2);background:var(--panel2);border-radius:3px;padding:1px 5px;margin:0 2px 1px 0}
+.rd-none{color:var(--muted);font-size:10.5px}
+.flow{font-variant-numeric:tabular-nums;font-weight:600}.fl-in{color:var(--up)}.fl-out{color:var(--down)}
+/* ── tabel padat (finviz) ── */
+.tblwrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tbl-tools{display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--panel2);flex-wrap:wrap}
+.tbl-cari{height:26px;width:170px;border:1px solid var(--line);border-radius:var(--r);padding:0 8px;background:var(--panel);color:var(--ink);font:inherit;font-size:11.5px}
+.tbl-cari:focus{outline:0;border-color:var(--accent)}
+.tbl-n{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.tbl-cat{font-size:11px;color:var(--muted);margin-left:auto}
+.tbl-scroll{overflow-x:auto}
+table.tbl,table.mini{width:100%;border-collapse:collapse;font-size:11.5px}
+.tbl th,.mini th{position:sticky;top:0;z-index:1;background:var(--panel2);text-align:left;font-weight:600;font-size:10.5px;color:var(--ink2);padding:5px 7px;border-bottom:1px solid var(--line);white-space:nowrap;user-select:none}
+.tbl th.r,.tbl td.r,.mini th.r,.mini td.r{text-align:right}
+.tbl th[data-sort]{cursor:pointer}.tbl th[data-sort]:hover{color:var(--link)}
+.tbl th[data-sort].asc::after{content:" ▲";font-size:8px}.tbl th[data-sort].desc::after{content:" ▼";font-size:8px}
+.tbl td,.mini td{padding:4px 7px;border-bottom:1px solid var(--line2);vertical-align:middle;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.35}
+.tbl tbody tr:nth-child(even) td,.mini tbody tr:nth-child(even) td{background:var(--zebra)}
+.tbl tbody tr:hover td,.mini tbody tr:hover td{background:var(--accent-soft)}
+.tbl tr.hidden,.tbl tr.pg-hidden{display:none}
+.tbl td.wrap{white-space:normal;min-width:200px}
+.tbl .c-rank,.mini .c-rank{color:var(--muted);font-size:10.5px}
+.pager{display:flex;gap:5px;align-items:center;justify-content:flex-end;padding:5px 8px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);background:var(--panel2)}
+.pg-btn{font:inherit;font-size:11px;padding:2px 8px;border-radius:3px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.pg-btn:disabled{opacity:.4;cursor:default}.pg-btn:not(:disabled):hover{border-color:var(--muted)}
+.pg-info,.pg-pages{font-family:var(--mono);font-size:10.5px}
+.c-num{text-align:right}.c-close{font-weight:600}.cs-s{color:var(--up)}.cs-r{color:var(--link)}.cs-sl{color:var(--down)}
+.c-setup{white-space:normal!important;min-width:160px;color:var(--ink2);font-size:11px}
+.c-bm{white-space:normal!important;min-width:200px;color:var(--ink2);font-size:11px}
+.auto-tag{font-size:9px;color:var(--link);margin-left:4px;font-weight:600}
+.grp{border-left:1px solid var(--line)!important}
+.mp,.mkf,.bmq{font-size:10.5px;font-weight:600}.mp-hi{color:var(--up)}.mp-mid{color:var(--warn)}.mp-awal{color:var(--link)}
+/* ── tab & filter (finviz) ── */
+/* Tab segmented ala Chartloom: alur di dalam pil abu, yang aktif jadi kartu putih terangkat.
+   Versi lama memakai garis-bawah biru — benar untuk nav, salah untuk pemilih kolom, karena
+   garis-bawah membaca sebagai "halaman lain" bukan "tampilan lain atas data yang sama". */
+.tabs{display:flex;gap:4px;align-items:center;flex-wrap:wrap;background:var(--panel2);
+  border:1px solid var(--line);border-radius:var(--r-s);padding:4px}
+.tab{height:30px;padding:0 13px;border:1px solid transparent;border-radius:var(--r-xs);background:transparent;
+  color:var(--ink2);font:500 12.5px/1 var(--sans);cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--panel);border-color:var(--line);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.tab .n{font:600 10px/1 var(--mono);color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 5px}
+.tabpane{display:none;margin-top:8px}.tabpane.on{display:block}
+.fbar{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 8px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+/* Label huruf kecil berspasi — penanda khas panel kontrol Chartloom. Jangan dibesarkan: yang
+   dibaca adalah NILAI di bawahnya, labelnya cuma penunjuk. */
+.f label{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.f select,.f input{height:36px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--panel);
+  color:var(--ink);font:inherit;font-size:12.5px;padding:0 10px;min-width:0;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.f input{background-image:none;padding-right:10px}
+.f select:focus,.f input:focus{outline:0;border-color:var(--emas-line);box-shadow:0 0 0 3px var(--emas-soft)}
+.fbar .reset{align-self:end;height:36px;border:1px solid var(--emas-line);border-radius:var(--r-s);
+  background:var(--emas);color:var(--emas-ink);cursor:pointer;font:600 12px/1 var(--sans);padding:0 16px}
+.fbar .reset:hover{filter:brightness(.96)}
+/* Panel filter jadi KARTU, bukan deretan kontrol di atas latar. */
+.fdet{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:0;margin:0 0 14px}
+.fdet>summary{padding:14px 18px;cursor:pointer;font:600 12.5px/1 var(--sans);color:var(--ink);list-style:none}
+.fdet>summary::-webkit-details-marker{display:none}
+.fdet>summary .muted{font-weight:400}
+.fdet[open]>summary{border-bottom:1px solid var(--line2)}
+.fbar{padding:16px 18px 18px}
+/* ── kartu aksi (padat) ── */
+.aksi{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r)}
+.aksi.nihil{border-left-color:var(--muted)}
+.aksi-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.aksi-h h2{margin:0;font-size:13px}.aksi-h .meta{font-size:11px;color:var(--muted)}
+.ak-cmd{display:inline-flex;gap:5px;align-items:center}
+.ak-cmd code{font:10.5px/1.3 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:2px 6px;color:var(--ink2);white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}
+.ak-copy{border:1px solid var(--line);border-radius:3px;background:var(--panel);padding:2px 7px;font-size:10.5px;font-weight:600;cursor:pointer}
+.ak-copy:hover{border-color:var(--accent);color:var(--link)}
+.ak-kosong{padding:10px;color:var(--ink2)}
+.ak-foot{padding:6px 10px;font-size:10.5px;color:var(--muted);border-top:1px solid var(--line2)}
+details.lipat{padding:6px 10px;border-top:1px solid var(--line2)}details.lipat summary{cursor:pointer;font-size:11px;color:var(--link);font-weight:600}
+details.lipat ul{margin:6px 0 0;padding-left:16px;font-size:11.5px;color:var(--ink2)}details.lipat li{margin:2px 0}
+/* ── dinding sinyal (finviz) ── */
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:10px}
+.sig{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.sig h3{margin:0;padding:5px 9px;font-size:11.5px;font-weight:700;background:var(--panel2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline}
+.sig h3 em{display:flex;align-items:baseline;gap:9px;font-style:normal;min-width:0}
+.sig h3 a{font-size:10.5px;font-weight:600;white-space:nowrap}
+.sig h3 span{font-size:10px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sig table{width:100%;border-collapse:collapse;font-size:11.5px}
+.sig th{text-align:left;font-size:10px;color:var(--muted);font-weight:600;padding:3px 8px;border-bottom:1px solid var(--line2)}
+.sig td{padding:3px 8px;border-bottom:1px solid var(--line2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sig th.r,.sig td.r{text-align:right}.sig td.s{max-width:200px;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:11px}
+.sig tbody tr:nth-child(even) td{background:var(--zebra)}.sig tbody tr:hover td{background:var(--accent-soft)}.sig tr:last-child td{border-bottom:0}
+/* ── treemap ── */
+.tm{position:relative;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tm svg{display:block;width:100%;height:auto}
+.tm text{pointer-events:none;font-family:var(--sans)}
+.tm .tm-s{font-size:11px;font-weight:700;fill:#fff;opacity:.95}
+.tm .tm-t{font-weight:700;fill:#fff}.tm .tm-p{fill:#fff;opacity:.9}
+.tm rect.sec{fill:none;stroke:var(--bg);stroke-width:3}
+.tm rect.it{stroke:var(--bg);stroke-width:1.2;cursor:pointer}.tm rect.it:hover{stroke:var(--ink);stroke-width:1.5}
+.tm-leg{display:flex;gap:2px;align-items:center;font-size:10.5px;color:var(--muted);margin-top:6px}
+.tm-leg i{display:inline-block;width:26px;height:10px}
+/* ── strip ── */
+.strip{display:flex;flex-wrap:wrap;gap:5px}
+.strip .chip{display:inline-flex;align-items:center;gap:5px;padding:4px 8px}
+.strip .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}.strip .on .dot{background:var(--up)}.strip .off .dot{background:var(--down)}
+details.fdet{margin:0}
+details.fdet>summary{display:none}
+details.fdet>summary::-webkit-details-marker{display:none}
+@media (max-width:1100px){.grid3,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:800px){
+ .grid2,.grid3,.grid4{grid-template-columns:minmax(0,1fr)}
+ .stempel{display:none}
+ .top-in{flex-wrap:wrap;height:auto;padding:5px 10px;gap:8px}
+ .brand{font-size:13px;min-width:0}.logo{width:24px;height:24px;flex:0 0 auto}
+ .cari{margin-left:auto;width:auto;flex:1 1 110px;height:32px}
+ .cari kbd{display:none}
+ .tema{height:32px;padding:0 10px}
+ /* NAVIGASI: baris kedua, digeser ke samping. JANGAN dikembalikan ke display:none — itu cacat yang
+    membuat ponsel kehilangan seluruh menu (diperbaiki 11 Sep 2026, diukur dgn scripts/audit_mobile.mjs). */
+ .nav{order:3;width:100%;height:36px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -10px;padding:0 10px;border-top:1px solid var(--line2)}
+ .nav::-webkit-scrollbar{display:none}
+ .nv{height:36px;padding:0 9px}
+ .content{padding:10px 10px 26px}.ft-in{padding:10px 10px 16px}
+ /* Safari iOS mem-zoom paksa saat input ber-font <16px difokus — di bawah ini semua kendali naik ke 16px. */
+ .cari input,.tbl-cari,.f select,.f input{font-size:16px}
+ .f select,.f input,.tbl-cari{height:32px}
+ .fbar{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));padding:8px}
+ .fbar .reset{height:32px}
+ details.fdet>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);font-weight:700;font-size:12.5px;cursor:pointer;list-style:none}
+ details.fdet[open]>summary{margin-bottom:6px}
+ /* sasaran sentuh minimal ~30px */
+ .pg-btn{min-height:30px;min-width:36px}
+ .ak-copy{min-height:30px;padding:5px 10px}
+ .tab{padding:9px 11px}
+ .ak-cmd code{max-width:100%;white-space:normal;word-break:break-all}
+ .sig td.s{max-width:110px}
+ /* baris tabel ditinggikan supaya tautan kode saham (sasaran sentuh utama) mencapai ~30px */
+ .tbl td,.mini td,.sig td{padding:7px}
+ .tbl th,.mini th,.sig th{padding:7px}
+ .brand{min-height:30px}
+ /* Kotak tautan diperbesar tanpa menambah tinggi baris: padding positif + margin negatif. */
+ .sym{display:inline-block;padding:6px 4px;margin:-6px -4px}
+ .sig h3 a,.card-h .more,.sec-r a{display:inline-block;padding:6px 2px;margin:-6px -2px}
+ details.lipat summary{padding:5px 0}
+ .tbl-tools{gap:6px}
+}
+@media (max-width:430px){
+ /* satu baris untuk merek + cari + tema: kata "Swing" disembunyikan, logo IDX tetap jadi tautan pulang */
+ .brand .bnama{display:none}
+ .cari{flex:1 1 80px}
+ .tema{padding:0 8px;font-size:10.5px}
+ .nv{padding:0 8px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+</style><style>
+.ak-eks{margin:10px 0;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.5}
+.ak-eks b{font-weight:700;letter-spacing:.03em}
+.ak-eks span{display:block;margin-top:5px;font-size:11.5px;color:var(--ink2)}
+.ak-eks-ok{background:var(--up-soft);color:var(--up)}
+.ak-eks-blok{background:var(--down-soft);color:var(--down)}
+
+.eks{margin:0 0 12px;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.55}
+.eks b{font-weight:700;letter-spacing:.02em}
+.eks span{display:block;margin-top:5px;font-size:11.5px;color:var(--ink2)}
+.eks-ok{background:var(--up-soft);color:var(--up)}
+.eks-blok{background:var(--down-soft);color:var(--down)}
+
+/* ── kesegaran sumber: dipasang paling atas, karena keputusan yang dibaca dari data basi
+   adalah keputusan yang salah tanpa terlihat salah ─────────────────────────────── */
+.fr{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}
+.fr-i{padding:5px 9px;border-radius:6px;background:var(--panel2);font-size:10.5px;color:var(--muted);white-space:nowrap}
+.fr-i b{display:block;color:var(--ink);font:600 11px/1.3 var(--sans);font-variant-numeric:tabular-nums}
+.fr-i.lag{background:var(--warn-soft)}.fr-i.lag b{color:var(--warn)}
+.fr-i.basi{background:var(--down-soft)}.fr-i.basi b{color:var(--down)}
+/* ── rantai keputusan ── */
+.rt{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.rt table{width:100%;border-collapse:collapse;font-size:12px}
+.rt th{text-align:left;padding:8px 10px;white-space:nowrap;font:600 9px/1.3 var(--sans);
+  letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+.rt td{padding:7px 10px;border-bottom:1px solid var(--line2);vertical-align:top;font-size:11.5px}
+.rt tr:last-child td{border-bottom:0}
+.rt td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt .sym{font-weight:600;white-space:nowrap}
+.rt .sub{display:block;margin-top:2px;font-size:10px;color:var(--muted)}
+.rt .chip{font:600 9.5px/1.3 var(--sans);letter-spacing:.03em;padding:2px 6px;border-radius:4px;display:inline-block;white-space:nowrap}
+.rt .chip.up{background:var(--up-soft);color:var(--up)}
+.rt .chip.dn{background:var(--down-soft);color:var(--down)}
+.rt .chip.nt{background:var(--panel3);color:var(--muted)}
+/* ── peringatan ── */
+/* ── eksposur ── */
+
+/* Baris hitungan antrean. Angka nol sengaja tetap tampil, cuma diredupkan. */
+.aqs{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:22px 0 -2px;
+  padding:11px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.aqs-i{font-size:11px;color:var(--muted);white-space:nowrap}
+.aqs-i b{margin-left:6px;font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.aqs-i.nol b{color:var(--muted);font-weight:600}
+.aqs-w{margin-left:auto;font-size:11.5px;color:var(--warn)}
+.aqs-w i{font-style:normal;color:var(--muted)}
+/* Satu kotak, dua tampilan. Tabnya duduk DI KEPALA kotak, bukan di atasnya: yang dipilih
+   adalah tampilan atas isi kotak yang sama, dan tab yang melayang di luar kotak membaca
+   sebagai pindah halaman. */
+.kbn-h{align-items:center;padding:6px 8px}
+.kbn-t{background:transparent;border:0;padding:0}
+.kbn-t .tab{height:28px;font-size:12px}
+.kbn .tabpane{margin:0;padding:10px}
+.kbn .tabpane .eks{margin-top:0}
+.kbn .tabpane>.tbl-scroll:first-child{margin-top:0}
+.kbn .ak-foot,.kbn .lipat{margin:0 -10px -10px;padding-left:10px;padding-right:10px}
+/* Pager: lima baris per halaman. Bukan gaya — daftar 40 baris memakan satu layar penuh dan
+   mendorong segalanya ke bawah, sementara yang benar-benar dibaca selalu baris teratas. */
+.pgr{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:11.5px;color:var(--muted)}
+.pgr button{height:26px;min-width:26px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-xs);
+  background:var(--panel);color:var(--ink2);font:inherit;cursor:pointer}
+.pgr button:hover:not(:disabled){color:var(--ink);border-color:var(--emas-line)}
+.pgr button:disabled{opacity:.4;cursor:default}
+.pgr b{color:var(--ink);font-variant-numeric:tabular-nums}
+.hid{display:none}
+/* Tabel "apa yang berubah" — sekolom per medan, sejajar seperti tabel Saring. */
+.bd-t{width:100%}
+.bd-t th{white-space:nowrap}
+.bd-t td{vertical-align:top;white-space:nowrap;font-size:11px;line-height:1.45;padding-top:7px;padding-bottom:7px}
+/* Titik dibaca sebagai "tidak bergerak", jadi ia harus TERLIHAT — judul blok menyuruh
+   membacanya. Sebelumnya berwarna --line dan praktis hilang di layar terang. */
+.bd-t td.bd-0{color:var(--muted);opacity:.5;text-align:center;font-size:13px}
+/* Nilai lama di atas (redup), nilai baru di bawah (tebal): lebar kolom jadi max(lama,baru),
+   bukan jumlahnya — itu yang membuat semua kolom muat tanpa memotong yang terakhir. */
+.bd-d{display:block;color:var(--muted)}
+.bd-k{display:block}
+.bd-k i{font-style:normal;margin-right:4px;color:var(--muted)}
+.bd-t b{font-weight:650;color:var(--ink)}
+.bd-t td.bd-s{font-weight:600;font-size:12.5px}
+.bd-warn{margin:10px 0 0;padding:9px 12px;border-radius:8px;background:var(--warn-soft);
+  border-left:3px solid var(--warn);font-size:12.5px;line-height:1.6}
+</style>
+<script>
+// Dijalankan SEBELUM isi digambar: tanpa ini, isi halaman sempat terlihat sekejap sebelum modal
+// muncul — dan seluruh guna gerbang ini justru supaya isinya tidak langsung terpampang.
+// sessionStorage, bukan localStorage: sekali per sesi peramban, tidak menempel selamanya.
+// Yang disimpan adalah CAP WAKTU masuk, bukan penanda "sudah masuk". Penanda tanpa waktu tidak
+// bisa kedaluwarsa; dengan cap waktu, setiap halaman yang dibuka menghitung sendiri apakah
+// jendelanya masih berlaku. Tidak ada yang perlu dipercaya selain jam peramban itu sendiri.
+(function(){
+  var kunci=true;
+  try{
+    var t=+sessionStorage.getItem('idxbuka')||0;
+    var lewat=Date.now()-t;
+    if(t>0&&lewat<3600000) kunci=false;
+    // Sesi yang sudah lewat dibersihkan DI SINI, bukan dibiarkan jadi sampah yang menipu
+    // pemeriksaan berikutnya.
+    else if(t>0){ sessionStorage.removeItem('idxbuka'); sessionStorage.setItem('idxhabis','1'); }
+  }catch(e){}
+  if(kunci) document.documentElement.className+=' terkunci';
+})();
+</script>
+</head><body>
+<div class="gerbang" id="gerbang" role="dialog" aria-modal="true" aria-labelledby="gerbang-j">
+  <form class="gerbang-k" id="gerbangF" autocomplete="off">
+    <span class="logo">IDX</span>
+    <h1 id="gerbang-j">IDX Swing</h1>
+    <p id="gerbangSub">Dasbor pribadi. Masukkan kata sandi untuk melanjutkan.</p>
+    <input type="password" id="gerbangP" placeholder="Kata sandi" aria-label="Kata sandi" autocomplete="off" autofocus>
+    <button type="submit">Masuk</button>
+    <em id="gerbangE" hidden>Kata sandi salah.</em>
+  </form>
 </div>
-</body>
-</html>
+<div class="app" id="app">
+  <aside class="side" aria-label="Navigasi utama">
+    <div class="side-h">
+      <a class="brand" href="index.html" aria-label="IDX Swing — ke Ringkasan"><span class="logo">IDX</span><span class="bnama">Swing</span></a>
+      <button type="button" class="side-t" id="relBtn" aria-label="Lipat / buka menu" title="Lipat menu">‹</button>
+    </div>
+    <nav class="nav"><a class="nv on" href="index.html" title="Ringkasan" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4v5H3zM10 8h4v10h-4zM17 4h4v14h-4z"/></svg><span>Ringkasan</span></a><a class="nv" href="screener.html" title="Saring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Saring</span></a><a class="nv" href="peta.html" title="Peta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Peta</span></a><a class="nv" href="scope.html" title="Per saham"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg><span>Per saham</span><b>842</b></a><a class="nv" href="scanner.html" title="Uang masuk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 7l5-4 5 4M5 12h14M7 17l5 4 5-4"/></svg><span>Uang masuk</span><b>833</b></a><a class="nv" href="keterbukaan.html" title="Keterbukaan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v6"/><path d="M14 3v4h4"/><path d="M6 3v18h6"/><circle cx="17" cy="18" r="3.2"/><path d="M17 16.4v1.6l1.1.9"/></svg><span>Keterbukaan</span><b>347</b></a><a class="nv" href="earnings.html" title="Kalender rilis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6"/></svg><span>Kalender rilis</span><b>3</b></a><a class="nv" href="sektor.html" title="Sektor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9l7 4"/><circle cx="12" cy="12" r="9"/></svg><span>Sektor</span></a><a class="nv" href="global.html" title="Global"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 010 18a15 15 0 010-18"/></svg><span>Global</span></a><a class="nv" href="jurnal.html" title="Jurnal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Jurnal</span></a><a class="nv" href="riset.html" title="Riset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3z"/><path d="M9 3h6"/></svg><span>Riset</span><b>1</b></a><a class="nv" href="lab.html" title="Validasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><path d="M20 6h-4M20 6v4"/></svg><span>Validasi</span></a><a class="nv" href="valuasi.html" title="Valuasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14"/><path d="M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z"/></svg><span>Valuasi</span></a></nav>
+    <div class="side-f">created by : nurboy</div>
+  </aside>
+  <div class="wrap">
+    <header class="top">
+      <div class="top-in">
+        <form class="cari" id="cariForm" role="search" action="scope.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14" style="stroke:var(--muted);fill:none;stroke-width:2;flex:0 0 auto"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="cariIn" name="q" type="search" placeholder="Ketik kode saham…" autocomplete="off" spellcheck="false" aria-label="Cari kode emiten"><kbd>/</kbd>
+        </form>
+        <div class="stempel"><span class="st" title="Harga & volume terakhir diambil (WIB). Sebelum 16:15 = candle hari itu belum selesai.">Harga <b>2026-12-09 17:52</b></span><span class="st" title="Data resmi bursa (order, frekuensi, asing). Terbit ~17:00 WIB.">Bursa <b>2026-12-09</b></span></div>
+        <div class="tema-w">
+          <button type="button" class="tema" id="temaBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Ganti tema" title="Tema">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
+          </button>
+          <div class="tema-m" id="temaMenu" role="menu" hidden>
+            <button type="button" role="menuitemradio" data-t="light"><span>Light</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+            <button type="button" role="menuitemradio" data-t="azure"><span>Azure</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+            <button type="button" role="menuitemradio" data-t="slate"><span>Slate</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+            <button type="button" role="menuitemradio" data-t="indigo"><span>Indigo</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="content lebar"><div class="live-wrap" style="margin-bottom:14px"><section class="card tight live-db"><div class="card-h"><h3>Ringkasan pasar — data terbaru</h3><span class="muted" style="font-size:10.5px">sumber: idx_market.db · sesi 2026-12-09</span></div><table class="mini"><tbody><tr><td>Regime IHSG</td><td class="r"><b>BEAR</b></td></tr><tr><td>IHSG</td><td class="r">5.263 <span class="num pos">+2,9%</span> <span class="muted">20h</span></td></tr><tr><td>Di atas MA20 / MA200</td><td class="r">32% / 21% <span class="muted">likuid</span></td></tr><tr><td>Naik / turun</td><td class="r">117 / 585</td></tr><tr><td>High / low 52 mgg</td><td class="r">1 / 30</td></tr><tr><td>Nilai transaksi</td><td class="r">5,6 T</td></tr></tbody></table></section><div class="grid3"><section class="card tight live-db"><div class="card-h"><h3>Naik terbesar</h3><span class="muted" style="font-size:10.5px">likuid ≥ Rp 1 M/hari</span></div><table class="mini"><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">1 hari</th><th class="r">Nilai</th><th class="r">Volume×</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=MMIX">MMIX</a></td><td class="r num">260</td><td class="r"><span class="num pos">+25,0%</span></td><td class="r num">5,7 M</td><td class="r num">0,5×</td></tr><tr><td><a class="sym" href="scope.html?q=BEKS">BEKS</a></td><td class="r num">31</td><td class="r"><span class="num pos">+14,8%</span></td><td class="r num">8,8 M</td><td class="r num">5,2×</td></tr><tr><td><a class="sym" href="scope.html?q=PART">PART</a></td><td class="r num">97</td><td class="r"><span class="num pos">+11,5%</span></td><td class="r num">30,3 M</td><td class="r num">8,6×</td></tr><tr><td><a class="sym" href="scope.html?q=NASI">NASI</a></td><td class="r num">210</td><td class="r"><span class="num pos">+7,7%</span></td><td class="r num">13,0 M</td><td class="r num">3,9×</td></tr><tr><td><a class="sym" href="scope.html?q=MNCN">MNCN</a></td><td class="r num">80</td><td class="r"><span class="num pos">+5,3%</span></td><td class="r num">2,4 M</td><td class="r num">0,7×</td></tr><tr><td><a class="sym" href="scope.html?q=STRK">STRK</a></td><td class="r num">92</td><td class="r"><span class="num pos">+4,5%</span></td><td class="r num">24,1 M</td><td class="r num">8,9×</td></tr><tr><td><a class="sym" href="scope.html?q=BIKE">BIKE</a></td><td class="r num">5.000</td><td class="r"><span class="num pos">+4,4%</span></td><td class="r num">6,7 M</td><td class="r num">3,9×</td></tr><tr><td><a class="sym" href="scope.html?q=BINA">BINA</a></td><td class="r num">3.950</td><td class="r"><span class="num pos">+4,2%</span></td><td class="r num">359 jt</td><td class="r num">0,3×</td></tr></tbody></table></section><section class="card tight live-db"><div class="card-h"><h3>Turun terbesar</h3><span class="muted" style="font-size:10.5px">likuid ≥ Rp 1 M/hari</span></div><table class="mini"><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">1 hari</th><th class="r">Nilai</th><th class="r">Volume×</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=INPS">INPS</a></td><td class="r num">1.440</td><td class="r"><span class="num neg">-10,0%</span></td><td class="r num">972 jt</td><td class="r num">0,7×</td></tr><tr><td><a class="sym" href="scope.html?q=PACK">PACK</a></td><td class="r num">290</td><td class="r"><span class="num neg">-9,9%</span></td><td class="r num">53,3 M</td><td class="r num">0,9×</td></tr><tr><td><a class="sym" href="scope.html?q=MANG">MANG</a></td><td class="r num">77</td><td class="r"><span class="num neg">-9,4%</span></td><td class="r num">1,9 M</td><td class="r num">0,5×</td></tr><tr><td><a class="sym" href="scope.html?q=ADRO">ADRO</a></td><td class="r num">2.410</td><td class="r"><span class="num neg">-7,0%</span></td><td class="r num">31,3 M</td><td class="r num">0,3×</td></tr><tr><td><a class="sym" href="scope.html?q=SMIL">SMIL</a></td><td class="r num">322</td><td class="r"><span class="num neg">-6,9%</span></td><td class="r num">1,2 M</td><td class="r num">0,0×</td></tr><tr><td><a class="sym" href="scope.html?q=ASPI">ASPI</a></td><td class="r num">740</td><td class="r"><span class="num neg">-6,9%</span></td><td class="r num">674 jt</td><td class="r num">0,6×</td></tr><tr><td><a class="sym" href="scope.html?q=TPIA">TPIA</a></td><td class="r num">1.215</td><td class="r"><span class="num neg">-6,9%</span></td><td class="r num">84,0 M</td><td class="r num">0,6×</td></tr><tr><td><a class="sym" href="scope.html?q=DOOH">DOOH</a></td><td class="r num">190</td><td class="r"><span class="num neg">-6,9%</span></td><td class="r num">11,1 M</td><td class="r num">0,5×</td></tr></tbody></table></section><section class="card tight live-db"><div class="card-h"><h3>Paling ramai</h3><span class="muted" style="font-size:10.5px">nilai transaksi hari ini</span></div><table class="mini"><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">1 hari</th><th class="r">Nilai</th><th class="r">Volume×</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=BBCA">BBCA</a></td><td class="r num">5.875</td><td class="r"><span class="num neg">-2,9%</span></td><td class="r num">592,3 M</td><td class="r num">0,6×</td></tr><tr><td><a class="sym" href="scope.html?q=BBRI">BBRI</a></td><td class="r num">3.000</td><td class="r"><span class="num neg">-0,7%</span></td><td class="r num">379,7 M</td><td class="r num">0,6×</td></tr><tr><td><a class="sym" href="scope.html?q=BMRI">BMRI</a></td><td class="r num">3.930</td><td class="r"><span class="num neg">-0,8%</span></td><td class="r num">317,9 M</td><td class="r num">0,6×</td></tr><tr><td><a class="sym" href="scope.html?q=BUMI">BUMI</a></td><td class="r num">139</td><td class="r"><span class="num neg">-5,4%</span></td><td class="r num">252,2 M</td><td class="r num">0,6×</td></tr><tr><td><a class="sym" href="scope.html?q=TLKM">TLKM</a></td><td class="r num">2.090</td><td class="r"><span class="num neg">-0,9%</span></td><td class="r num">228,9 M</td><td class="r num">0,7×</td></tr><tr><td><a class="sym" href="scope.html?q=BRMS">BRMS</a></td><td class="r num">284</td><td class="r"><span class="num neg">-6,6%</span></td><td class="r num">223,5 M</td><td class="r num">0,6×</td></tr><tr><td><a class="sym" href="scope.html?q=DEWA">DEWA</a></td><td class="r num">266</td><td class="r"><span class="num neg">-6,3%</span></td><td class="r num">214,9 M</td><td class="r num">1,2×</td></tr><tr><td><a class="sym" href="scope.html?q=BRPT">BRPT</a></td><td class="r num">645</td><td class="r"><span class="num neg">-6,5%</span></td><td class="r num">204,8 M</td><td class="r num">0,5×</td></tr></tbody></table></section></div><section class="card tight live-db"><div class="card-h"><h3>Tren per sektor</h3><span class="muted" style="font-size:10.5px">rata-rata saham likuid · sektor dari referensi IDX Swing 2026-11-09</span></div><div class="strip" style="padding:8px"><span class="chip on" title="Industrials · 19 saham · 28% di atas MA200"><i class="dot"></i>Industrials <span class="num pos">+15,1%</span></span><span class="chip on" title="Finance · 31 saham · 19% di atas MA200"><i class="dot"></i>Finance <span class="num pos">+7,3%</span></span><span class="chip on" title="Infrastructure · 23 saham · 13% di atas MA200"><i class="dot"></i>Infrastructure <span class="num pos">+7,3%</span></span><span class="chip on" title="Transport&amp;Log · 6 saham · 20% di atas MA200"><i class="dot"></i>Transport&amp;Log <span class="num pos">+7,0%</span></span><span class="chip on" title="Technology · 13 saham · 8% di atas MA200"><i class="dot"></i>Technology <span class="num pos">+6,5%</span></span><span class="chip on" title="Property · 25 saham · 12% di atas MA200"><i class="dot"></i>Property <span class="num pos">+6,3%</span></span><span class="chip on" title="Consumer NonCyc · 47 saham · 33% di atas MA200"><i class="dot"></i>Consumer NonCyc <span class="num pos">+3,6%</span></span><span class="chip on" title="Consumer Cyclic · 49 saham · 15% di atas MA200"><i class="dot"></i>Consumer Cyclic <span class="num pos">+2,9%</span></span><span class="chip on" title="Basic Mat · 39 saham · 13% di atas MA200"><i class="dot"></i>Basic Mat <span class="num pos">+2,8%</span></span><span class="chip off" title="Energy · 47 saham · 23% di atas MA200"><i class="dot"></i>Energy <span class="num neg">-0,7%</span></span><span class="chip off" title="Healthcare · 15 saham · 25% di atas MA200"><i class="dot"></i>Healthcare <span class="num neg">-1,4%</span></span></div></section><section class="card tight live-db"><div class="card-h"><h3>Yang terukur (Validation Lab)</h3><span class="muted" style="font-size:10.5px">panel 2020-01-02 → 2026-11-19 · x5 = return 5 hari dikurangi rata-rata pasar</span></div><table class="mini"><tbody><tr><td>Breakout + volume + close kuat</td><td class="r"><b><span class="num pos">+0,74%</span></b></td><td class="muted">CI 0.38 .. 1.09 · 6/7 tahun</td></tr><tr><td>Distribution</td><td class="r"><b><span class="num pos">+0,32%</span></b></td><td class="muted">CI 0.05 .. 0.6 · 6/7 tahun</td></tr><tr><td>Failed Breakout</td><td class="r"><b><span class="num pos">+0,32%</span></b></td><td class="muted">CI 0.1 .. 0.53 · 7/7 tahun</td></tr><tr><td>Buyer Confirmation ≥ 50 %</td><td class="r"><b><span class="num pos">+0,24%</span></b></td><td class="muted">CI 0.18 .. 0.3 · 7/7 tahun</td></tr></tbody></table></section><div class="muted" style="font-size:10.5px;margin:6px 2px 14px">Di bawah ini: tampilan lama (snapshot 2026-11-09, mesin aslinya hilang) — dipertahankan sebagai arsip.</div></div><h1>Ringkasan</h1><p class="h1-sub">Harga per 2026-11-09, diperbarui 2026-11-09 17:31 WIB · data bursa 2026-11-09 · 513 saham (aktif, omzet ≥ Rp 300 jt/hari)</p>
+  <div class="mkbar">
+    <div class="mk"><div class="mk-l"><span>Saham naik / turun</span><b>419</b></div><div class="mk-m"><i class="a" style="width:61.3%"></i><i class="b" style="flex:1"></i></div><div class="mk-v"><span class="pos">naik <b>257</b> <span class="muted">(61%)</span></span><span class="neg"><b>162</b> turun</span></div></div>
+    <div class="mk"><div class="mk-l"><span>Di atas MA20</span><b>513</b></div><div class="mk-m"><i class="c" style="width:16.2%"></i><i class="b" style="flex:1"></i></div><div class="mk-v"><span class="pos">di atas <b>83</b> <span class="muted">(16%)</span></span><span class="neg"><b>430</b> di bawah</span></div></div>
+    <div class="mk"><div class="mk-l"><span>Di atas MA200</span><b>513</b></div><div class="mk-m"><i class="c" style="width:17.5%"></i><i class="b" style="flex:1"></i></div><div class="mk-v"><span class="pos">di atas <b>90</b> <span class="muted">(18%)</span></span><span class="neg"><b>423</b> di bawah</span></div></div>
+    <div class="mk"><div class="mk-l"><span>Rekor 20 hari</span><b>39</b></div><div class="mk-m"><i class="a" style="width:12.8%"></i><i class="b" style="flex:1"></i></div><div class="mk-v"><span class="pos">tertinggi baru <b>5</b> <span class="muted">(13%)</span></span><span class="neg"><b>34</b> terendah baru</span></div></div>
+    <div class="mk"><div class="mk-l"><span>Tembus tertinggi 10 hari</span><b>9</b></div><div class="mk-m"><i class="c" style="width:1.8%"></i></div><div class="mk-v"><span class="muted">1.8% dari 513 saham</span></div></div>
+    <div class="mk"><div class="mk-l"><span>Volume hari ini vs biasanya</span><b>68%</b></div><div class="mk-m"><i class="c" style="width:68%"></i></div><div class="mk-v"><span class="muted">sehari penuh</span></div></div>
+  </div>
+  <div style="height:14px"></div><section class="card tight"><div class="card-h"><h3>Siapa yang menggerakkan indeks</h3>
+      <span class="muted" style="font-size:10.5px">2026-11-09 · kontribusi poin dari bobot indeks resmi</span></div>
+     <div class="idxg">
+       <div><span>IHSG</span><b class="pos">+0.46%</b><em>+23.3 poin</em></div>
+       <div><span>Saham naik</span><b>47.1%</b><em>391 dari 831</em></div>
+       <div><span>Saham tengah</span><b class="pos">+0%</b><em>median pasar</em></div>
+       <div title="IHSG dikurangi return saham tengah — makin besar, makin ditopang segelintir nama"><span>Selisih</span><b>+0.46 pp</b><em>indeks vs median</em></div>
+     </div>
+     <div class="idxs">
+       <div><h4>Menopang <i>total +52.4 poin</i></h4>
+         <div class="strip"><span class="chip good" title="kontribusi +11.7 poin ke IHSG"><a class="sym" href="scope.html?q=BBCA">BBCA</a> +11.7</span><span class="chip good" title="kontribusi +8.0 poin ke IHSG"><a class="sym" href="scope.html?q=TLKM">TLKM</a> +8.0</span><span class="chip good" title="kontribusi +7.5 poin ke IHSG"><a class="sym" href="scope.html?q=ASII">ASII</a> +7.5</span><span class="chip good" title="kontribusi +2.1 poin ke IHSG"><a class="sym" href="scope.html?q=GOTO">GOTO</a> +2.1</span><span class="chip good" title="kontribusi +1.7 poin ke IHSG"><a class="sym" href="scope.html?q=BBRI">BBRI</a> +1.7</span></div></div>
+       <div><h4>Memberatkan <i>total −29.1 poin</i></h4>
+         <div class="strip"><span class="chip bad" title="kontribusi −4.0 poin ke IHSG"><a class="sym" href="scope.html?q=BRPT">BRPT</a> −4.0</span><span class="chip bad" title="kontribusi −2.8 poin ke IHSG"><a class="sym" href="scope.html?q=CASA">CASA</a> −2.8</span><span class="chip bad" title="kontribusi −1.7 poin ke IHSG"><a class="sym" href="scope.html?q=AMRT">AMRT</a> −1.7</span><span class="chip bad" title="kontribusi −1.7 poin ke IHSG"><a class="sym" href="scope.html?q=BRMS">BRMS</a> −1.7</span><span class="chip bad" title="kontribusi −1.4 poin ke IHSG"><a class="sym" href="scope.html?q=AMMN">AMMN</a> −1.4</span></div></div>
+     </div>
+     <div class="muted" style="padding:0 12px 11px;font-size:11px">Pola <b>indeks dijaga</b> tidak aktif hari ini. Daftar di atas tetap menunjukkan dari mana gerak indeks datang.</div></section>
+  <div style="height:14px"></div><div class="ubin-grid">
+    <div class="ubin">
+    <div class="ubin-l">IHSG</div>
+    <div class="ubin-v">5.074</div>
+    <div class="ubin-b"><span class="ubin-d good">▲ 0.46% <i>hari ini</i></span><span class="ubin-t"><svg class="spark down " viewBox="0 0 96 26" width="96" height="26" aria-hidden="true"><path d="M2.0,4.1L5.2,4.9L8.3,5.8L11.5,5.4L14.7,4.1L17.9,3.0L21.0,3.7L24.2,5.5L27.4,4.5L30.6,7.0L33.7,7.1L36.9,6.9L40.1,8.1L43.2,18.6L46.4,21.6L49.6,17.2L52.8,16.4L55.9,15.5L59.1,14.7L62.3,15.7L65.4,17.4L68.6,17.1L71.8,20.0L75.0,20.6L78.1,20.0L81.3,23.0L84.5,22.8L87.7,21.0L90.8,20.7L94.0,20.4"/><circle cx="94.0" cy="20.4" r="2.4"/></svg></span></div>
+  </div>
+    <div class="ubin off" title="Model tren IHSG (Jump Model) pada data bursa sejak 2020 — lambat, ~2 minggu telat">
+    <div class="ubin-l">Tren besar</div>
+    <div class="ubin-v">TURUN</div>
+    <div class="ubin-b"><span class="ubin-s">sejak 2026-09-25</span></div>
+  </div>
+    <div class="ubin off" title="Model cepat untuk 5 hari ke depan">
+    <div class="ubin-l">Tren pendek</div>
+    <div class="ubin-v">TURUN</div>
+    <div class="ubin-b"><span class="ubin-s">sejak 2026-09-21</span></div>
+  </div>
+    <div class="ubin">
+    <div class="ubin-l">Sektor yang naik</div>
+    <div class="ubin-v">0<small>/ 11</small></div>
+    <div class="ubin-b"><span class="ubin-s">semua sektor tren turun</span></div>
+  </div>
+    <div class="ubin off">
+    <div class="ubin-l">Kesimpulan pasar</div>
+    <div class="ubin-v"><span style="font-size:13px">Pasar lemah</span></div>
+    <div class="ubin-b"><span class="ubin-s">Tren besar &amp; jangka pendek sama-sama lemah. Perbanyak cash, hanya trade taktis cepat, size kecil.</span></div>
+  </div>
+  </div>
+  <div class="fr"><div class="fr-i">Harga IDX (screener) · kurang dari 1 jam<b>2026-11-09 10:31</b></div><div class="fr-i">Penggerak dunia · kurang dari 1 jam<b>2026-11-09 10:21</b></div><div class="fr-i">Aliran uang EOD (asing resmi + volume efektif) · 1 jam LEBIH BARU dari acuan<b>2026-11-09 11:47</b></div><div class="fr-i">Kekuatan relatif sektor (panel indeks resmi) · 1 jam LEBIH BARU dari acuan<b>2026-11-09 11:47</b></div><div class="fr-i">Buku paper · 1 jam LEBIH BARU dari acuan<b>2026-11-09 11:43</b></div><div class="fr-i">Data resmi bursa<b>2026-11-09</b></div></div>
+  <div style="height:14px"></div><section class="aksi kbn">
+    <div class="aksi-h kbn-h">
+      <div class="tabs kbn-t" data-tabs>
+        <button type="button" class="tab on" data-p="kbn-q">Pending next session · 0.5x <span class="n">2</span></button>
+        <button type="button" class="tab" data-p="kbn-b">Apa yang berubah <span class="n">302</span></button>
+      </div>
+      <span class="meta" data-meta="kbn-q">2026-11-09 · pasar <b>turun</b> · modal Rp 102 jt (buku paper) · posisi 0/10 · omzet ≥ Rp 0 M/hari · jual paksa hari ke-5</span>
+      <span class="meta" data-meta="kbn-b" hidden>302 emiten berubah keadaannya sejak 2026-11-06 · titik berarti medan itu tidak bergerak · 262 lagi tidak ditampilkan</span>
+    </div>
+    <div class="tabpane on" id="kbn-q">
+    <div class="eks eks-blok"><b>REGIME BEAR — ENTRY TERBATAS (0.5x)</b> — risiko per posisi maks 0,5x anggaran normal.
+        <span>Pembatasan eksposur (keputusan 8 Okt 2026, opsi 2), bukan klaim strategi BEAR profitable. Edge strategi BEAR belum terbukti konsisten. Entry hanya berlaku jika semua filter lolos.</span></div>
+    
+    <div class="eks eks-ok"><b>PENDING NEXT SESSION</b> — sinyal EOD menjadi ORDER untuk pra-pembukaan sesi berikutnya (harga buka resmi; belum terisi, peluang terisi tidak dijamin). 10 slot tersisa, kas Rp 101.553.594.</div>
+    <div class="tbl-scroll"><table class="mini" data-hal="5"><thead><tr><th>Saham</th><th class="r">Beli di</th><th class="r">Stop</th><th class="r">Rugi maks</th><th class="r">Lot</th><th class="r">Modal</th><th class="r" title="nilai rata-rata per transaksi dibanding biasanya — ≥2× artinya order besar masuk">Order besar</th><th class="r" title="volume dibanding rata-rata 20 hari">Volume</th><th class="r">20 hari</th><th class="r" title="nilai transaksi per hari">Omzet</th></tr></thead><tbody>
+      <tr><td><a class="sym" href="scope.html?q=ALII">ALII</a></td><td class="r"><b>715</b></td><td class="r neg">615 <span class="muted">(14%)</span></td><td class="r">Rp 504.014</td><td class="r"><b>49</b> <span class="muted" title="ukuran normal 98 lot">0.5x</span></td><td class="r">Rp 3.503.500</td><td class="r"><span class="num hi">14.24×</span></td><td class="r"><span class="num hi">4.5×</span></td><td class="r"><span class="num neg">−4%</span></td><td class="r muted">1.7 M</td></tr><tr><td><a class="sym" href="scope.html?q=BTPN">BTPN</a></td><td class="r"><b>2.460</b></td><td class="r neg">2.280 <span class="muted">(7.3%)</span></td><td class="r">Rp 493.584</td><td class="r"><b>26</b> <span class="muted" title="ukuran normal 35 lot">0.5x</span></td><td class="r">Rp 6.396.000</td><td class="r"><span class="num hi">9.07×</span></td><td class="r"><span class="num hi">8.4×</span></td><td class="r"><span class="num pos">+1%</span></td><td class="r muted">175 jt</td></tr>
+    </tbody></table></div>
+    
+    <div class="ak-foot">Syarat: tembus tertinggi 10 hari · volume ≥1,5× · tutup di atas range · di atas MA20 · order rata-rata ≥2× biasanya. Stop 2,2×ATR · maks 10 posisi · rugi maks 1% modal per posisi · yang sudah naik &gt;60% dalam 20 hari dilewati · jual paksa hari ke-14 (pasar naik) / ke-5 (pasar turun).</div>
+    </div>
+    <div class="tabpane" id="kbn-b"><div class="tbl-scroll"><table class="mini bd-t" data-hal="5"><thead><tr><th>Saham</th><th>keadaan</th><th>tingkat</th><th>aliran uang</th><th>struktur</th><th>tren primer</th></tr></thead><tbody><tr><td class="bd-s"><a class="sym" href="scope.html?q=SRTG">SRTG</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td><span class="bd-d">BREAKDOWN</span><span class="bd-k"><i>→</i><b>MARKUP</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=BTPN">BTPN</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>ACTIONABLE_NEXT_SESSION</b></span></td><td><span class="bd-d">QUALIFIED SETUP</span><span class="bd-k"><i>→</i><b>ACTIONABLE NEXT SESSION</b></span></td><td><span class="bd-d">BUYING_PRESSURE_IMPROVING</span><span class="bd-k"><i>→</i><b>ACCUMULATION</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=SMAR">SMAR</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=DUTI">DUTI</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=HRME">HRME</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td><span class="bd-d">NEUTRAL</span><span class="bd-k"><i>→</i><b>BUYING_PRESSURE_IMPROVING</b></span></td><td><span class="bd-d">BREAKDOWN</span><span class="bd-k"><i>→</i><b>MARKUP</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=ASGR">ASGR</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=AMOR">AMOR</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td><span class="bd-d">NO_SIGNIFICANT_FLOW</span><span class="bd-k"><i>→</i><b>NEUTRAL</b></span></td><td class="bd-0">·</td><td><span class="bd-d">LONG_TERM_BEARISH</span><span class="bd-k"><i>→</i><b>TRANSITION</b></span></td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=AIMS">AIMS</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=DKFT">DKFT</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=DEWI">DEWI</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=PLAN">PLAN</a></td><td><span class="bd-d">WAITING_FOR_CONFIRMATION</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td><span class="bd-d">NEUTRAL</span><span class="bd-k"><i>→</i><b>BUYING_PRESSURE_IMPROVING</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=BAJA">BAJA</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td><span class="bd-d">NEUTRAL</span><span class="bd-k"><i>→</i><b>ACCUMULATION</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=KSIX">KSIX</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td><span class="bd-d">MARKUP</span><span class="bd-k"><i>→</i><b>BREAKDOWN</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=SOTS">SOTS</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td><span class="bd-d">BUYING_PRESSURE_IMPROVING</span><span class="bd-k"><i>→</i><b>ACCUMULATION</b></span></td><td><span class="bd-d">BREAKDOWN</span><span class="bd-k"><i>→</i><b>MARKUP</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=MBAP">MBAP</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=LFLO">LFLO</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td><span class="bd-d">PULLBACK</span><span class="bd-k"><i>→</i><b>MARKUP</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=SMMA">SMMA</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=YUPI">YUPI</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=URBN">URBN</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>WAITING_FOR_CONFIRMATION</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=PGAS">PGAS</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=BOGA">BOGA</a></td><td><span class="bd-d">ACTIONABLE_NEXT_SESSION</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td><span class="bd-d">ACTIONABLE NEXT SESSION</span><span class="bd-k"><i>→</i><b>QUALIFIED SETUP</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=AKPI">AKPI</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td><span class="bd-d">BUYING_PRESSURE_IMPROVING</span><span class="bd-k"><i>→</i><b>NEUTRAL</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=DOOH">DOOH</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>WAITING_FOR_CONFIRMATION</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td><span class="bd-d">TRANSITION</span><span class="bd-k"><i>→</i><b>LONG_TERM_BULLISH</b></span></td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=ANDI">ANDI</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td><span class="bd-d">DISTRIBUTION</span><span class="bd-k"><i>→</i><b>NEUTRAL</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=INDF">INDF</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td><span class="bd-d">BUYING_PRESSURE_IMPROVING</span><span class="bd-k"><i>→</i><b>NEUTRAL</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=MYOH">MYOH</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td><span class="bd-d">BREAKDOWN</span><span class="bd-k"><i>→</i><b>MARKUP</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=AKSI">AKSI</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=SCCO">SCCO</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td><span class="bd-d">NEUTRAL</span><span class="bd-k"><i>→</i><b>NO_SIGNIFICANT_FLOW</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=APLI">APLI</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td><span class="bd-d">MARKUP</span><span class="bd-k"><i>→</i><b>BREAKDOWN</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=BRIS">BRIS</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=GTBO">GTBO</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=WIIM">WIIM</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td><span class="bd-d">DISTRIBUTION</span><span class="bd-k"><i>→</i><b>NEUTRAL</b></span></td><td><span class="bd-d">BREAKDOWN</span><span class="bd-k"><i>→</i><b>MARKUP</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=NFCX">NFCX</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=AYAM">AYAM</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>ACTIONABLE_NEXT_SESSION</b></span></td><td><span class="bd-d">QUALIFIED SETUP</span><span class="bd-k"><i>→</i><b>ACTIONABLE NEXT SESSION</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=HBAT">HBAT</a></td><td><span class="bd-d">TRIGGERED</span><span class="bd-k"><i>→</i><b>WAITING_FOR_TRIGGER</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td><span class="bd-d">MARKUP</span><span class="bd-k"><i>→</i><b>BREAKDOWN</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=RDTX">RDTX</a></td><td><span class="bd-d">WAITING_FOR_SETUP</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td><span class="bd-d">belum ada</span><span class="bd-k"><i>→</i><b>QUALIFIED SETUP</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=TRST">TRST</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=IFII">IFII</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>TRIGGERED</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td><span class="bd-d">BREAKDOWN</span><span class="bd-k"><i>→</i><b>MARKUP</b></span></td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=STAR">STAR</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>WAITING_FOR_CONFIRMATION</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td><td class="bd-0">·</td></tr><tr><td class="bd-s"><a class="sym" href="scope.html?q=FORU">FORU</a></td><td><span class="bd-d">WAITING_FOR_TRIGGER</span><span class="bd-k"><i>→</i><b>WAITING_FOR_CONFIRMATION</b></span></td><td class="bd-0">·</td><td><span class="bd-d">SELLING_PRESSURE_FADING</span><span class="bd-k"><i>→</i><b>NEUTRAL</b></span></td><td class="bd-0">·</td><td class="bd-0">·</td></tr></tbody></table></div></div>
+  </section>
+  <div class="aqs"><span class="aqs-i">Siap sesi berikutnya<b>5</b></span><span class="aqs-i nol">Tertahan portofolio<b>0</b></span><span class="aqs-i">Dipantau<b>58</b></span><span class="aqs-i">Setup awal<b>2</b></span><span class="aqs-i nol">Batal<b>0</b></span><span class="aqs-i"> menunggu pemicu<b>766</b></span></div>
+  <div class="sec-h"><div><h2>Yang terjadi hari ini</h2><p>Klik "semua →" untuk daftar lengkapnya.</p></div></div>
+  <div class="wall">
+    <div class="sig"><h3>Naik paling tinggi<em><a href="screener.html#sinyal=gainers">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=SOTS">SOTS</a></td><td class="r"><b>725</b></td><td class="r"><span class="num pos">+25.00%</span></td><td class="r"><span class="num hi">6.5×</span></td><td class="s" title="tembus + volume">tembus + volume</td></tr><tr><td><a class="sym" href="scope.html?q=TIFA">TIFA</a></td><td class="r"><b>310</b></td><td class="r"><span class="num pos">+25.00%</span></td><td class="r"><span class="num">1.8×</span></td><td class="s" title="–">–</td></tr><tr><td><a class="sym" href="scope.html?q=PTSP">PTSP</a></td><td class="r"><b>2.210</b></td><td class="r"><span class="num pos">+24.86%</span></td><td class="r"><span class="num hi">3.0×</span></td><td class="s" title="naik, MA rapi">naik, MA rapi</td></tr><tr><td><a class="sym" href="scope.html?q=BAJA">BAJA</a></td><td class="r"><b>224</b></td><td class="r"><span class="num pos">+21.74%</span></td><td class="r"><span class="num hi">12.1×</span></td><td class="s" title="balik arah + volume">balik arah + volume</td></tr><tr><td><a class="sym" href="scope.html?q=BBSS">BBSS</a></td><td class="r"><b>53</b></td><td class="r"><span class="num pos">+20.45%</span></td><td class="r"><span class="num hi">2.7×</span></td><td class="s" title="–">–</td></tr><tr><td><a class="sym" href="scope.html?q=DSSA">DSSA</a></td><td class="r"><b>705</b></td><td class="r"><span class="num pos">+17.50%</span></td><td class="r"><span class="num">1.6×</span></td><td class="s" title="–">–</td></tr><tr><td><a class="sym" href="scope.html?q=KBLV">KBLV</a></td><td class="r"><b>80</b></td><td class="r"><span class="num pos">+15.94%</span></td><td class="r"><span class="num hi">10.8×</span></td><td class="s" title="balik arah + volume">balik arah + volume</td></tr><tr><td><a class="sym" href="scope.html?q=DOOH">DOOH</a></td><td class="r"><b>212</b></td><td class="r"><span class="num pos">+15.85%</span></td><td class="r"><span class="num hi">4.4×</span></td><td class="s" title="balik arah + volume">balik arah + volume</td></tr></tbody></table></div>
+    <div class="sig"><h3>Turun paling dalam<em><a href="screener.html#sinyal=losers">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=LAPD">LAPD</a></td><td class="r"><b>33</b></td><td class="r"><span class="num neg">−8.33%</span></td><td class="r"><span class="num">1.7×</span></td><td class="s" title="–">–</td></tr><tr><td><a class="sym" href="scope.html?q=PTSN">PTSN</a></td><td class="r"><b>242</b></td><td class="r"><span class="num neg">−6.92%</span></td><td class="r"><span class="num hi">4.3×</span></td><td class="s" title="volume meledak dari bawah">volume meledak dari bawah</td></tr><tr><td><a class="sym" href="scope.html?q=BSML">BSML</a></td><td class="r"><b>296</b></td><td class="r"><span class="num neg">−6.92%</span></td><td class="r"><span class="num">0.0×</span></td><td class="s" title="–">–</td></tr><tr><td><a class="sym" href="scope.html?q=ASLI">ASLI</a></td><td class="r"><b>175</b></td><td class="r"><span class="num neg">−6.91%</span></td><td class="r"><span class="num">1.7×</span></td><td class="s" title="–">–</td></tr><tr><td><a class="sym" href="scope.html?q=MMIX">MMIX</a></td><td class="r"><b>540</b></td><td class="r"><span class="num neg">−6.90%</span></td><td class="r"><span class="num hi">2.4×</span></td><td class="s" title="–">–</td></tr><tr><td><a class="sym" href="scope.html?q=MSJA">MSJA</a></td><td class="r"><b>432</b></td><td class="r"><span class="num neg">−6.90%</span></td><td class="r"><span class="num">1.1×</span></td><td class="s" title="–">–</td></tr><tr><td><a class="sym" href="scope.html?q=MORA">MORA</a></td><td class="r"><b>1.485</b></td><td class="r"><span class="num neg">−6.90%</span></td><td class="r"><span class="num hi">2.6×</span></td><td class="s" title="–">–</td></tr><tr><td><a class="sym" href="scope.html?q=BLUE">BLUE</a></td><td class="r"><b>1.430</b></td><td class="r"><span class="num neg">−6.84%</span></td><td class="r"><span class="num hi">4.7×</span></td><td class="s" title="volume meledak dari bawah">volume meledak dari bawah</td></tr></tbody></table></div>
+    <div class="sig"><h3>Volume tidak biasa<em><a href="screener.html#sinyal=volume">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=FLMC">FLMC</a></td><td class="r"><b>193</b></td><td class="r"><span class="num pos">+9.66%</span></td><td class="r"><span class="num hi">22.9×</span></td><td class="s" title="23× pasar · order 9.43×">23× pasar · order 9.43×</td></tr><tr><td><a class="sym" href="scope.html?q=RMKO">RMKO</a></td><td class="r"><b>166</b></td><td class="r"><span class="num pos">+9.93%</span></td><td class="r"><span class="num hi">14.4×</span></td><td class="s" title="14× pasar · order 0.61×">14× pasar · order 0.61×</td></tr><tr><td><a class="sym" href="scope.html?q=ICON">ICON</a></td><td class="r"><b>70</b></td><td class="r"><span class="num pos">+6.06%</span></td><td class="r"><span class="num hi">13.4×</span></td><td class="s" title="13× pasar · order 0.81×">13× pasar · order 0.81×</td></tr><tr><td><a class="sym" href="scope.html?q=JTPE">JTPE</a></td><td class="r"><b>500</b></td><td class="r"><span class="num neg">−2.91%</span></td><td class="r"><span class="num hi">13.3×</span></td><td class="s" title="13× pasar · order 2.41×">13× pasar · order 2.41×</td></tr><tr><td><a class="sym" href="scope.html?q=BAJA">BAJA</a></td><td class="r"><b>224</b></td><td class="r"><span class="num pos">+21.74%</span></td><td class="r"><span class="num hi">12.1×</span></td><td class="s" title="12× pasar · order 0.96×">12× pasar · order 0.96×</td></tr><tr><td><a class="sym" href="scope.html?q=KBLV">KBLV</a></td><td class="r"><b>80</b></td><td class="r"><span class="num pos">+15.94%</span></td><td class="r"><span class="num hi">10.8×</span></td><td class="s" title="11× pasar · order 0.89×">11× pasar · order 0.89×</td></tr><tr><td><a class="sym" href="scope.html?q=TGUK">TGUK</a></td><td class="r"><b>84</b></td><td class="r"><span class="num pos">+12.00%</span></td><td class="r"><span class="num hi">10.7×</span></td><td class="s" title="11× pasar · order 0.44×">11× pasar · order 0.44×</td></tr><tr><td><a class="sym" href="scope.html?q=ALII">ALII</a></td><td class="r"><b>715</b></td><td class="r"><span class="num pos">+5.93%</span></td><td class="r"><span class="num hi">10.5×</span></td><td class="s" title="10× pasar · order 14.24×">10× pasar · order 14.24×</td></tr></tbody></table></div>
+    <div class="sig"><h3>Tembus tertinggi 10 hari<em><a href="screener.html#sinyal=breakout">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=SRTG">SRTG</a></td><td class="r"><b>1.735</b></td><td class="r"><span class="num pos">+3.89%</span></td><td class="r"><span class="num hi">6.6×</span></td><td class="s" title="skor 124 · tutup 100% range">skor 124 · tutup 100% range</td></tr><tr><td><a class="sym" href="scope.html?q=ALII">ALII</a></td><td class="r"><b>715</b></td><td class="r"><span class="num pos">+5.93%</span></td><td class="r"><span class="num hi">10.5×</span></td><td class="s" title="skor 107 · tutup 100% range">skor 107 · tutup 100% range</td></tr><tr><td><a class="sym" href="scope.html?q=FLMC">FLMC</a></td><td class="r"><b>193</b></td><td class="r"><span class="num pos">+9.66%</span></td><td class="r"><span class="num hi">22.9×</span></td><td class="s" title="skor 92 · tutup 50% range">skor 92 · tutup 50% range</td></tr><tr><td><a class="sym" href="scope.html?q=LSIP">LSIP</a></td><td class="r"><b>1.515</b></td><td class="r"><span class="num pos">+0.66%</span></td><td class="r"><span class="num">1.6×</span></td><td class="s" title="skor 69 · tutup 18% range">skor 69 · tutup 18% range</td></tr><tr><td><a class="sym" href="scope.html?q=ASII">ASII</a></td><td class="r"><b>5.150</b></td><td class="r"><span class="num pos">+3.00%</span></td><td class="r"><span class="num hi">2.5×</span></td><td class="s" title="skor 59 · tutup 69% range">skor 59 · tutup 69% range</td></tr><tr><td><a class="sym" href="scope.html?q=DEWI">DEWI</a></td><td class="r"><b>242</b></td><td class="r"><span class="num pos">+3.42%</span></td><td class="r"><span class="num">1.4×</span></td><td class="s" title="skor 56 · tutup 75% range">skor 56 · tutup 75% range</td></tr><tr><td><a class="sym" href="scope.html?q=SOTS">SOTS</a></td><td class="r"><b>725</b></td><td class="r"><span class="num pos">+25.00%</span></td><td class="r"><span class="num hi">6.5×</span></td><td class="s" title="skor 51 · tutup 100% range">skor 51 · tutup 100% range</td></tr><tr><td><a class="sym" href="scope.html?q=PGAS">PGAS</a></td><td class="r"><b>1.485</b></td><td class="r"><span class="num pos">+3.85%</span></td><td class="r"><span class="num hi">2.3×</span></td><td class="s" title="skor 44 · tutup 79% range">skor 44 · tutup 79% range</td></tr></tbody></table></div>
+    <div class="sig"><h3>Rekor tertinggi 20 hari<em><a href="screener.html#sinyal=newhigh">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=FLMC">FLMC</a></td><td class="r"><b>193</b></td><td class="r"><span class="num pos">+9.66%</span></td><td class="r"><span class="num hi">22.9×</span></td><td class="s" title="20 hari +27%">20 hari +27%</td></tr><tr><td><a class="sym" href="scope.html?q=SOTS">SOTS</a></td><td class="r"><b>725</b></td><td class="r"><span class="num pos">+25.00%</span></td><td class="r"><span class="num hi">6.5×</span></td><td class="s" title="20 hari +12%">20 hari +12%</td></tr><tr><td><a class="sym" href="scope.html?q=ASII">ASII</a></td><td class="r"><b>5.150</b></td><td class="r"><span class="num pos">+3.00%</span></td><td class="r"><span class="num hi">2.5×</span></td><td class="s" title="20 hari +7%">20 hari +7%</td></tr><tr><td><a class="sym" href="scope.html?q=PGAS">PGAS</a></td><td class="r"><b>1.485</b></td><td class="r"><span class="num pos">+3.85%</span></td><td class="r"><span class="num hi">2.3×</span></td><td class="s" title="20 hari +5%">20 hari +5%</td></tr><tr><td><a class="sym" href="scope.html?q=LSIP">LSIP</a></td><td class="r"><b>1.515</b></td><td class="r"><span class="num pos">+0.66%</span></td><td class="r"><span class="num">1.6×</span></td><td class="s" title="20 hari +3%">20 hari +3%</td></tr></tbody></table></div>
+    <div class="sig"><h3>Rekor terendah 20 hari<em><a href="screener.html#sinyal=newlow">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=CBRE">CBRE</a></td><td class="r"><b>350</b></td><td class="r"><span class="num neg">−2.78%</span></td><td class="r"><span class="num hi">8.5×</span></td><td class="s" title="-54% dari MA200">-54% dari MA200</td></tr><tr><td><a class="sym" href="scope.html?q=MPPA">MPPA</a></td><td class="r"><b>25</b></td><td class="r"><span class="num neg">−3.85%</span></td><td class="r"><span class="num hi">8.1×</span></td><td class="s" title="-47% dari MA200">-47% dari MA200</td></tr><tr><td><a class="sym" href="scope.html?q=KOTA">KOTA</a></td><td class="r"><b>53</b></td><td class="r"><span class="num neg">−5.36%</span></td><td class="r"><span class="num hi">7.8×</span></td><td class="s" title="-51% dari MA200">-51% dari MA200</td></tr><tr><td><a class="sym" href="scope.html?q=MSIN">MSIN</a></td><td class="r"><b>82</b></td><td class="r"><span class="num neg">−3.53%</span></td><td class="r"><span class="num hi">6.9×</span></td><td class="s" title="-82% dari MA200">-82% dari MA200</td></tr><tr><td><a class="sym" href="scope.html?q=JPFA">JPFA</a></td><td class="r"><b>1.500</b></td><td class="r"><span class="num neg">−3.23%</span></td><td class="r"><span class="num hi">5.4×</span></td><td class="s" title="-34% dari MA200">-34% dari MA200</td></tr><tr><td><a class="sym" href="scope.html?q=BLUE">BLUE</a></td><td class="r"><b>1.430</b></td><td class="r"><span class="num neg">−6.84%</span></td><td class="r"><span class="num hi">4.7×</span></td><td class="s" title="-58% dari MA200">-58% dari MA200</td></tr><tr><td><a class="sym" href="scope.html?q=PTSN">PTSN</a></td><td class="r"><b>242</b></td><td class="r"><span class="num neg">−6.92%</span></td><td class="r"><span class="num hi">4.3×</span></td><td class="s" title="-24% dari MA200">-24% dari MA200</td></tr><tr><td><a class="sym" href="scope.html?q=KREN">KREN</a></td><td class="r"><b>13</b></td><td class="r"><span class="num flat">0.00%</span></td><td class="r"><span class="num hi">3.7×</span></td><td class="s" title="-19% dari MA200">-19% dari MA200</td></tr></tbody></table></div>
+    <div class="sig"><h3>Balik arah, lewati MA200<em><a href="screener.html#sinyal=gk">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=SRTG">SRTG</a></td><td class="r"><b>1.735</b></td><td class="r"><span class="num pos">+3.89%</span></td><td class="r"><span class="num hi">6.6×</span></td><td class="s" title="vol 2.8× · tembus">vol 2.8× · tembus</td></tr><tr><td><a class="sym" href="scope.html?q=FLMC">FLMC</a></td><td class="r"><b>193</b></td><td class="r"><span class="num pos">+9.66%</span></td><td class="r"><span class="num hi">22.9×</span></td><td class="s" title="vol 9.8× · tembus">vol 9.8× · tembus</td></tr><tr><td><a class="sym" href="scope.html?q=MBAP">MBAP</a></td><td class="r"><b>1.780</b></td><td class="r"><span class="num pos">+3.19%</span></td><td class="r"><span class="num hi">2.3×</span></td><td class="s" title="vol 1.0×">vol 1.0×</td></tr><tr><td><a class="sym" href="scope.html?q=ANDI">ANDI</a></td><td class="r"><b>30</b></td><td class="r"><span class="num pos">+7.14%</span></td><td class="r"><span class="num">1.4×</span></td><td class="s" title="vol 0.6×">vol 0.6×</td></tr><tr><td><a class="sym" href="scope.html?q=INDF">INDF</a></td><td class="r"><b>6.875</b></td><td class="r"><span class="num flat">0.00%</span></td><td class="r"><span class="num">1.2×</span></td><td class="s" title="vol 0.5×">vol 0.5×</td></tr><tr><td><a class="sym" href="scope.html?q=UNIQ">UNIQ</a></td><td class="r"><b>140</b></td><td class="r"><span class="num pos">+2.19%</span></td><td class="r"><span class="num hi">2.5×</span></td><td class="s" title="vol 1.1×">vol 1.1×</td></tr><tr><td><a class="sym" href="scope.html?q=ITMG">ITMG</a></td><td class="r"><b>24.825</b></td><td class="r"><span class="num pos">+1.43%</span></td><td class="r"><span class="num">1.5×</span></td><td class="s" title="vol 0.7×">vol 0.7×</td></tr></tbody></table></div>
+    <div class="sig"><h3>Order besar masuk<em><a href="screener.html#sinyal=tiket">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=ALII">ALII</a></td><td class="r"><b>715</b></td><td class="r"><span class="num pos">+5.93%</span></td><td class="r"><span class="num hi">10.5×</span></td><td class="s" title="order 14.2× · 232 trx">order 14.2× · 232 trx</td></tr><tr><td><a class="sym" href="scope.html?q=FLMC">FLMC</a></td><td class="r"><b>193</b></td><td class="r"><span class="num pos">+9.66%</span></td><td class="r"><span class="num hi">22.9×</span></td><td class="s" title="order 9.4× · 443 trx">order 9.4× · 443 trx</td></tr><tr><td><a class="sym" href="scope.html?q=CASS">CASS</a></td><td class="r"><b>1.775</b></td><td class="r"><span class="num neg">−1.39%</span></td><td class="r"><span class="num hi">4.5×</span></td><td class="s" title="order 6.9× · 46 trx">order 6.9× · 46 trx</td></tr><tr><td><a class="sym" href="scope.html?q=GOTO">GOTO</a></td><td class="r"><b>25</b></td><td class="r"><span class="num pos">+4.17%</span></td><td class="r"><span class="num">0.8×</span></td><td class="s" title="order 6.3× · 9.671 trx">order 6.3× · 9.671 trx</td></tr><tr><td><a class="sym" href="scope.html?q=CASA">CASA</a></td><td class="r"><b>1.875</b></td><td class="r"><span class="num neg">−2.60%</span></td><td class="r"><span class="num">1.0×</span></td><td class="s" title="order 5.5× · 67 trx">order 5.5× · 67 trx</td></tr><tr><td><a class="sym" href="scope.html?q=FUJI">FUJI</a></td><td class="r"><b>234</b></td><td class="r"><span class="num flat">0.00%</span></td><td class="r"><span class="num hi">9.2×</span></td><td class="s" title="order 5.4× · 845 trx">order 5.4× · 845 trx</td></tr><tr><td><a class="sym" href="scope.html?q=CMNT">CMNT</a></td><td class="r"><b>735</b></td><td class="r"><span class="num neg">−0.68%</span></td><td class="r"><span class="num hi">2.1×</span></td><td class="s" title="order 4.5× · 69 trx">order 4.5× · 69 trx</td></tr><tr><td><a class="sym" href="scope.html?q=AYAM">AYAM</a></td><td class="r"><b>490</b></td><td class="r"><span class="num pos">+0.82%</span></td><td class="r"><span class="num hi">3.1×</span></td><td class="s" title="order 4.3× · 553 trx">order 4.3× · 553 trx</td></tr></tbody></table></div>
+    <div class="sig"><h3>Asing beli<em><a href="screener.html#sinyal=asing">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=ASII">ASII</a></td><td class="r"><b>5.150</b></td><td class="r"><span class="num pos">+3.00%</span></td><td class="r"><span class="num hi">2.5×</span></td><td class="s" title="asing +56.7% · omzet 334 M">asing +56.7% · omzet 334 M</td></tr><tr><td><a class="sym" href="scope.html?q=SIDO">SIDO</a></td><td class="r"><b>320</b></td><td class="r"><span class="num pos">+1.27%</span></td><td class="r"><span class="num">1.3×</span></td><td class="s" title="asing +47.6% · omzet 12 M">asing +47.6% · omzet 12 M</td></tr><tr><td><a class="sym" href="scope.html?q=INTP">INTP</a></td><td class="r"><b>5.850</b></td><td class="r"><span class="num pos">+0.86%</span></td><td class="r"><span class="num">0.5×</span></td><td class="s" title="asing +47.5% · omzet 13 M">asing +47.5% · omzet 13 M</td></tr><tr><td><a class="sym" href="scope.html?q=BJTM">BJTM</a></td><td class="r"><b>492</b></td><td class="r"><span class="num flat">0.00%</span></td><td class="r"><span class="num">1.2×</span></td><td class="s" title="asing +41.4% · omzet 5.1 M">asing +41.4% · omzet 5.1 M</td></tr><tr><td><a class="sym" href="scope.html?q=PGEO">PGEO</a></td><td class="r"><b>940</b></td><td class="r"><span class="num pos">+1.08%</span></td><td class="r"><span class="num">0.9×</span></td><td class="s" title="asing +40.1% · omzet 17 M">asing +40.1% · omzet 17 M</td></tr><tr><td><a class="sym" href="scope.html?q=IATA">IATA</a></td><td class="r"><b>72</b></td><td class="r"><span class="num pos">+1.41%</span></td><td class="r"><span class="num">0.7×</span></td><td class="s" title="asing +36.9% · omzet 17 M">asing +36.9% · omzet 17 M</td></tr><tr><td><a class="sym" href="scope.html?q=INKP">INKP</a></td><td class="r"><b>6.300</b></td><td class="r"><span class="num neg">−1.95%</span></td><td class="r"><span class="num">1.9×</span></td><td class="s" title="asing +36.6% · omzet 39 M">asing +36.6% · omzet 39 M</td></tr><tr><td><a class="sym" href="scope.html?q=DKHH">DKHH</a></td><td class="r"><b>95</b></td><td class="r"><span class="num neg">−2.06%</span></td><td class="r"><span class="num">0.4×</span></td><td class="s" title="asing +35.6% · omzet 9.8 M">asing +35.6% · omzet 9.8 M</td></tr></tbody></table></div>
+    <div class="sig"><h3>Banyak sinyal setuju<em><a href="screener.html#daftar=konsensus">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=AKPI">AKPI</a></td><td class="r"><b>625</b></td><td class="r"><span class="num pos">+4.17%</span></td><td class="r"><span class="num hi">3.6×</span></td><td class="s" title="cukup · 3 sinyal">cukup · 3 sinyal</td></tr><tr><td><a class="sym" href="scope.html?q=PBID">PBID</a></td><td class="r"><b>605</b></td><td class="r"><span class="num pos">+2.54%</span></td><td class="r"><span class="num hi">2.8×</span></td><td class="s" title="bandar belum setuju · 3 sinyal">bandar belum setuju · 3 sinyal</td></tr><tr><td><a class="sym" href="scope.html?q=JRPT">JRPT</a></td><td class="r"><b>1.170</b></td><td class="r"><span class="num flat">0.00%</span></td><td class="r"><span class="num hi">4.3×</span></td><td class="s" title="cukup · 3 sinyal">cukup · 3 sinyal</td></tr><tr><td><a class="sym" href="scope.html?q=DKFT">DKFT</a></td><td class="r"><b>705</b></td><td class="r"><span class="num pos">+2.92%</span></td><td class="r"><span class="num hi">4.2×</span></td><td class="s" title="cukup · 4 sinyal">cukup · 4 sinyal</td></tr><tr><td><a class="sym" href="scope.html?q=SMAR">SMAR</a></td><td class="r"><b>7.200</b></td><td class="r"><span class="num pos">+2.49%</span></td><td class="r"><span class="num hi">5.1×</span></td><td class="s" title="bandar belum setuju · 3 sinyal">bandar belum setuju · 3 sinyal</td></tr><tr><td><a class="sym" href="scope.html?q=BAJA">BAJA</a></td><td class="r"><b>224</b></td><td class="r"><span class="num pos">+21.74%</span></td><td class="r"><span class="num hi">12.1×</span></td><td class="s" title="cukup · 4 sinyal">cukup · 4 sinyal</td></tr><tr><td><a class="sym" href="scope.html?q=INTP">INTP</a></td><td class="r"><b>5.850</b></td><td class="r"><span class="num pos">+0.86%</span></td><td class="r"><span class="num">0.5×</span></td><td class="s" title="bandar belum setuju · 2 sinyal">bandar belum setuju · 2 sinyal</td></tr><tr><td><a class="sym" href="scope.html?q=GPRA">GPRA</a></td><td class="r"><b>91</b></td><td class="r"><span class="num pos">+1.11%</span></td><td class="r"><span class="num hi">3.2×</span></td><td class="s" title="cukup · 3 sinyal">cukup · 3 sinyal</td></tr></tbody></table></div>
+    <div class="sig"><h3>Lebih kuat dari IHSG, belum tembus<em><a href="screener.html#daftar=rs">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=FLMC">FLMC</a></td><td class="r"><b>193</b></td><td class="r"><span class="num pos">+9.66%</span></td><td class="r"><span class="num hi">22.9×</span></td><td class="s" title="+44% vs IHSG · 110% level">+44% vs IHSG · 110% level</td></tr><tr><td><a class="sym" href="scope.html?q=ANDI">ANDI</a></td><td class="r"><b>30</b></td><td class="r"><span class="num pos">+7.14%</span></td><td class="r"><span class="num">1.4×</span></td><td class="s" title="+53% vs IHSG · 71% level">+53% vs IHSG · 71% level</td></tr><tr><td><a class="sym" href="scope.html?q=PRDA">PRDA</a></td><td class="r"><b>3.700</b></td><td class="r"><span class="num pos">+0.27%</span></td><td class="r"><span class="num">1.1×</span></td><td class="s" title="+37% vs IHSG · 98% level">+37% vs IHSG · 98% level</td></tr><tr><td><a class="sym" href="scope.html?q=UNIQ">UNIQ</a></td><td class="r"><b>140</b></td><td class="r"><span class="num pos">+2.19%</span></td><td class="r"><span class="num hi">2.5×</span></td><td class="s" title="+37% vs IHSG · 92% level">+37% vs IHSG · 92% level</td></tr><tr><td><a class="sym" href="scope.html?q=MBAP">MBAP</a></td><td class="r"><b>1.780</b></td><td class="r"><span class="num pos">+3.19%</span></td><td class="r"><span class="num hi">2.3×</span></td><td class="s" title="+24% vs IHSG · 94% level">+24% vs IHSG · 94% level</td></tr><tr><td><a class="sym" href="scope.html?q=AALI">AALI</a></td><td class="r"><b>9.375</b></td><td class="r"><span class="num neg">−0.79%</span></td><td class="r"><span class="num">1.1×</span></td><td class="s" title="+31% vs IHSG · 95% level">+31% vs IHSG · 95% level</td></tr><tr><td><a class="sym" href="scope.html?q=MPMX">MPMX</a></td><td class="r"><b>1.075</b></td><td class="r"><span class="num neg">−0.46%</span></td><td class="r"><span class="num">1.2×</span></td><td class="s" title="+22% vs IHSG · 98% level">+22% vs IHSG · 98% level</td></tr><tr><td><a class="sym" href="scope.html?q=CASA">CASA</a></td><td class="r"><b>1.875</b></td><td class="r"><span class="num neg">−2.60%</span></td><td class="r"><span class="num">1.0×</span></td><td class="s" title="+21% vs IHSG · 97% level">+21% vs IHSG · 97% level</td></tr></tbody></table></div>
+    <div class="sig"><h3>Siap sesi berikutnya<em><span>lolos semua syarat EOD · 2 lagi di bawah lantai omzet</span><a href="screener.html#daftar=aq_siap">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=FLMC">FLMC</a></td><td class="r"><b>193</b></td><td class="r"><span class="num pos">+9.66%</span></td><td class="r"><span class="num hi">22.9×</span></td><td class="s" title="&gt; 177 · 11 alasan · 5 risiko">&gt; 177 · 11 alasan · 5 risiko</td></tr><tr><td><a class="sym" href="scope.html?q=ALII">ALII</a></td><td class="r"><b>715</b></td><td class="r"><span class="num pos">+5.93%</span></td><td class="r"><span class="num hi">10.5×</span></td><td class="s" title="&gt; 685 · 9 alasan · 6 risiko">&gt; 685 · 9 alasan · 6 risiko</td></tr><tr><td><a class="sym" href="scope.html?q=AYAM">AYAM</a></td><td class="r"><b>490</b></td><td class="r"><span class="num pos">+0.82%</span></td><td class="r"><span class="num hi">3.1×</span></td><td class="s" title="&gt; 488 · 7 alasan · 4 risiko">&gt; 488 · 7 alasan · 4 risiko</td></tr></tbody></table></div>
+    <div class="sig"><h3>Tertahan buku, bukan sahamnya<em><span>setup sah · slot/kas penuh</span><a href="screener.html#daftar=aq_tertahan">semua →</a></em></h3>
+    <div class="kosong">tidak ada hari ini</div></div>
+    <div class="sig"><h3>Dipantau · pemicu tertembus<em><span>menunggu sahamnya membaik · 20 lagi di bawah lantai omzet</span><a href="screener.html#daftar=aq_pantau">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=SRTG">SRTG</a></td><td class="r"><b>1.735</b></td><td class="r"><span class="num pos">+3.89%</span></td><td class="r"><span class="num hi">6.6×</span></td><td class="s" title="&gt; 1700 · 11 alasan · 4 risiko">&gt; 1700 · 11 alasan · 4 risiko</td></tr><tr><td><a class="sym" href="scope.html?q=LSIP">LSIP</a></td><td class="r"><b>1.515</b></td><td class="r"><span class="num pos">+0.66%</span></td><td class="r"><span class="num">1.6×</span></td><td class="s" title="&gt; 1510 · 9 alasan · 4 risiko">&gt; 1510 · 9 alasan · 4 risiko</td></tr><tr><td><a class="sym" href="scope.html?q=ANDI">ANDI</a></td><td class="r"><b>30</b></td><td class="r"><span class="num pos">+7.14%</span></td><td class="r"><span class="num">1.4×</span></td><td class="s" title="&gt; 29 · 9 alasan · 4 risiko">&gt; 29 · 9 alasan · 4 risiko</td></tr><tr><td><a class="sym" href="scope.html?q=MLBI">MLBI</a></td><td class="r"><b>6.400</b></td><td class="r"><span class="num pos">+2.40%</span></td><td class="r"><span class="num">0.1×</span></td><td class="s" title="&gt; 6375 · 8 alasan · 3 risiko">&gt; 6375 · 8 alasan · 3 risiko</td></tr><tr><td><a class="sym" href="scope.html?q=PGAS">PGAS</a></td><td class="r"><b>1.485</b></td><td class="r"><span class="num pos">+3.85%</span></td><td class="r"><span class="num hi">2.3×</span></td><td class="s" title="&gt; 1455 · 8 alasan · 6 risiko">&gt; 1455 · 8 alasan · 6 risiko</td></tr><tr><td><a class="sym" href="scope.html?q=DKFT">DKFT</a></td><td class="r"><b>705</b></td><td class="r"><span class="num pos">+2.92%</span></td><td class="r"><span class="num hi">4.2×</span></td><td class="s" title="&gt; 690 · 8 alasan · 5 risiko">&gt; 690 · 8 alasan · 5 risiko</td></tr><tr><td><a class="sym" href="scope.html?q=MBAP">MBAP</a></td><td class="r"><b>1.780</b></td><td class="r"><span class="num pos">+3.19%</span></td><td class="r"><span class="num hi">2.3×</span></td><td class="s" title="&gt; 1730 · 8 alasan · 4 risiko">&gt; 1730 · 8 alasan · 4 risiko</td></tr><tr><td><a class="sym" href="scope.html?q=OILS">OILS</a></td><td class="r"><b>258</b></td><td class="r"><span class="num pos">+9.32%</span></td><td class="r"><span class="num hi">4.0×</span></td><td class="s" title="&gt; 240 · 8 alasan · 4 risiko">&gt; 240 · 8 alasan · 4 risiko</td></tr></tbody></table></div>
+    <div class="sig"><h3>Belum jalan, mulai diisi<em><a href="screener.html#daftar=pra">semua →</a></em></h3>
+    <table><thead><tr><th>Saham</th><th class="r">Harga</th><th class="r">Hari ini</th><th class="r" title="volume dibanding pasar hari ini">Vol</th><th>Kenapa</th></tr></thead><tbody><tr><td><a class="sym" href="scope.html?q=ALII">ALII</a></td><td class="r"><b>715</b></td><td class="r"><span class="num pos">+5.93%</span></td><td class="r"><span class="num hi">10.5×</span></td><td class="s" title="kumpul+naik · 104% level">kumpul+naik · 104% level</td></tr><tr><td><a class="sym" href="scope.html?q=JRPT">JRPT</a></td><td class="r"><b>1.170</b></td><td class="r"><span class="num flat">0.00%</span></td><td class="r"><span class="num hi">4.3×</span></td><td class="s" title="kumpul+naik · 96% level">kumpul+naik · 96% level</td></tr><tr><td><a class="sym" href="scope.html?q=BTPS">BTPS</a></td><td class="r"><b>1.035</b></td><td class="r"><span class="num pos">+2.99%</span></td><td class="r"><span class="num">1.1×</span></td><td class="s" title="kumpul · 101% level">kumpul · 101% level</td></tr><tr><td><a class="sym" href="scope.html?q=WIIM">WIIM</a></td><td class="r"><b>1.535</b></td><td class="r"><span class="num pos">+3.72%</span></td><td class="r"><span class="num hi">2.1×</span></td><td class="s" title="kumpul · 99% level">kumpul · 99% level</td></tr><tr><td><a class="sym" href="scope.html?q=JSMR">JSMR</a></td><td class="r"><b>2.790</b></td><td class="r"><span class="num pos">+0.72%</span></td><td class="r"><span class="num">0.3×</span></td><td class="s" title="kumpul · 97% level">kumpul · 97% level</td></tr><tr><td><a class="sym" href="scope.html?q=PRDA">PRDA</a></td><td class="r"><b>3.700</b></td><td class="r"><span class="num pos">+0.27%</span></td><td class="r"><span class="num">1.1×</span></td><td class="s" title="kumpul · 98% level">kumpul · 98% level</td></tr><tr><td><a class="sym" href="scope.html?q=ITMG">ITMG</a></td><td class="r"><b>24.825</b></td><td class="r"><span class="num pos">+1.43%</span></td><td class="r"><span class="num">1.5×</span></td><td class="s" title="kumpul · 97% level">kumpul · 97% level</td></tr><tr><td><a class="sym" href="scope.html?q=HMSP">HMSP</a></td><td class="r"><b>660</b></td><td class="r"><span class="num pos">+1.54%</span></td><td class="r"><span class="num">0.7×</span></td><td class="s" title="kumpul · 97% level">kumpul · 97% level</td></tr></tbody></table></div>
+  </div>
+  <div class="sec-h"><div><h2>Peta</h2><p>Kotak besar = omzet besar · hijau naik, merah turun · per sektor.</p></div><div class="sec-r"><a href="peta.html">peta penuh →</a></div></div>
+  <div class="tm"><svg viewBox="0 0 1400 430" role="img" aria-label="Peta panas sektor"><g class="tm-g"><rect class="sec" x="0.0" y="0.0" width="525.3" height="430.0"/><rect x="0.0" y="0.0" width="525.3" height="16" fill="#2b2b2b"/><text class="tm-s" x="5.0" y="11.5">Finance <tspan font-weight="500" opacity=".7">33</tspan></text><a href="scope.html?q=BBCA"><rect class="it" x="2.0" y="18.0" width="226.5" height="410.0" fill="#2f7a3e"><title>BBCA · 5.325 · +2.40% · likuid 1976.7 M</title></rect><text class="tm-t" x="115.2" y="220.3" font-size="18.0" text-anchor="middle">BBCA</text><text class="tm-p" x="115.2" y="240.1" font-size="14.0" text-anchor="middle">+2.40%</text></a><a href="scope.html?q=BBRI"><rect class="it" x="228.5" y="18.0" width="294.9" height="175.6" fill="#5f6b62"><title>BBRI · 2.820 · +0.36% · likuid 1102.5 M</title></rect><text class="tm-t" x="375.9" y="103.1" font-size="18.0" text-anchor="middle">BBRI</text><text class="tm-p" x="375.9" y="122.9" font-size="14.0" text-anchor="middle">+0.36%</text></a><a href="scope.html?q=BMRI"><rect class="it" x="228.5" y="193.6" width="185.8" height="234.4" fill="#5f6b62"><title>BMRI · 3.710 · +0.27% · likuid 927.0 M</title></rect><text class="tm-t" x="321.3" y="308.1" font-size="18.0" text-anchor="middle">BMRI</text><text class="tm-p" x="321.3" y="327.9" font-size="14.0" text-anchor="middle">+0.27%</text></a><a href="scope.html?q=BBNI"><rect class="it" x="414.2" y="193.6" width="109.1" height="101.6" fill="#6b5f5f"><title>BBNI · 3.380 · -0.59% · likuid 236.0 M</title></rect><text class="tm-t" x="468.8" y="241.7" font-size="18.0" text-anchor="middle">BBNI</text><text class="tm-p" x="468.8" y="261.5" font-size="14.0" text-anchor="middle">-0.59%</text></a><a href="scope.html?q=BRIS"><rect class="it" x="414.2" y="295.2" width="109.1" height="64.8" fill="#5f6b62"><title>BRIS · 1.160 · +0.87% · likuid 150.6 M</title></rect><text class="tm-t" x="468.8" y="324.9" font-size="18.0" text-anchor="middle">BRIS</text><text class="tm-p" x="468.8" y="344.7" font-size="14.0" text-anchor="middle">+0.87%</text></a><a href="scope.html?q=BBTN"><rect class="it" x="414.2" y="360.0" width="35.6" height="38.9" fill="#1f7a35"><title>BBTN · 945 · +2.72% · likuid 29.5 M</title></rect><text class="tm-t" x="432.0" y="378.2" font-size="8.9" text-anchor="middle">BBTN</text><text class="tm-p" x="432.0" y="387.9" font-size="6.9" text-anchor="middle">+2.72%</text></a><a href="scope.html?q=BDMN"><rect class="it" x="414.2" y="398.9" width="35.6" height="29.1" fill="#6b5f5f"><title>BDMN · 4.730 · -1.05% · likuid 22.0 M</title></rect><text class="tm-t" x="432.0" y="412.3" font-size="8.0" text-anchor="middle">BDMN</text><text class="tm-p" x="432.0" y="421.1" font-size="6.2" text-anchor="middle">-1.05%</text></a><a href="scope.html?q=BNGA"><rect class="it" x="449.8" y="360.0" width="28.7" height="30.4" fill="#2f7a3e"><title>BNGA · 1.510 · +1.34% · likuid 18.6 M</title></rect></a><a href="scope.html?q=BTPS"><rect class="it" x="449.8" y="390.5" width="28.7" height="20.8" fill="#1f7a35"><title>BTPS · 1.035 · +2.99% · likuid 12.7 M</title></rect></a><a href="scope.html?q=BFIN"><rect class="it" x="449.8" y="411.3" width="28.7" height="16.7" fill="#5f6b62"><title>BFIN · 725 · +0.69% · likuid 10.2 M</title></rect></a><a href="scope.html?q=COIN"><rect class="it" x="478.5" y="360.0" width="25.0" height="17.5" fill="#bd2424"><title>COIN · 284 · -4.05% · likuid 9.3 M</title></rect></a><a href="scope.html?q=ARTO"><rect class="it" x="503.5" y="360.0" width="19.8" height="17.5" fill="#6b5f5f"><title>ARTO · 510 · -0.97% · likuid 7.4 M</title></rect></a><a href="scope.html?q=NISP"><rect class="it" x="478.5" y="377.5" width="17.0" height="19.6" fill="#2f7a3e"><title>NISP · 1.160 · +1.31% · likuid 7.1 M</title></rect></a><a href="scope.html?q=BBYB"><rect class="it" x="495.5" y="377.5" width="14.3" height="19.6" fill="#2f7a3e"><title>BBYB · 153 · +1.32% · likuid 6.0 M</title></rect></a><a href="scope.html?q=PNLF"><rect class="it" x="509.8" y="377.5" width="13.5" height="19.6" fill="#a03a3a"><title>PNLF · 155 · -1.27% · likuid 5.6 M</title></rect></a><a href="scope.html?q=SRTG"><rect class="it" x="478.5" y="397.1" width="15.7" height="15.8" fill="#0f7a2c"><title>SRTG · 1.735 · +3.89% · likuid 5.3 M</title></rect></a><a href="scope.html?q=BJTM"><rect class="it" x="478.5" y="412.9" width="15.7" height="15.1" fill="#5a5a5a"><title>BJTM · 492 · +0.00% · likuid 5.1 M</title></rect></a><a href="scope.html?q=SUPA"><rect class="it" x="494.3" y="397.1" width="16.0" height="14.4" fill="#1f7a35"><title>SUPA · 336 · +2.44% · likuid 4.9 M</title></rect></a><a href="scope.html?q=TUGU"><rect class="it" x="510.2" y="397.1" width="13.1" height="14.4" fill="#6b5f5f"><title>TUGU · 1.230 · -0.81% · likuid 4.0 M</title></rect></a><a href="scope.html?q=PADI"><rect class="it" x="494.3" y="411.5" width="10.6" height="16.5" fill="#b02f2f"><title>PADI · 28 · -3.45% · likuid 3.7 M</title></rect></a><a href="scope.html?q=ADMF"><rect class="it" x="504.8" y="411.5" width="9.6" height="16.5" fill="#5a5a5a"><title>ADMF · 7.800 · +0.00% · likuid 3.4 M</title></rect></a><a href="scope.html?q=BEKS"><rect class="it" x="514.4" y="411.5" width="8.9" height="16.5" fill="#5a5a5a"><title>BEKS · 26 · +0.00% · likuid 3.1 M</title></rect></a></g><g class="tm-g"><rect class="sec" x="525.3" y="0.0" width="236.8" height="430.0"/><rect x="525.3" y="0.0" width="236.8" height="16" fill="#2b2b2b"/><text class="tm-s" x="530.3" y="11.5">Energy <tspan font-weight="500" opacity=".7">51</tspan></text><a href="scope.html?q=BUMI"><rect class="it" x="527.3" y="18.0" width="147.6" height="105.2" fill="#5f6b62"><title>BUMI · 116 · +0.87% · likuid 333.7 M</title></rect><text class="tm-t" x="601.1" y="67.9" font-size="18.0" text-anchor="middle">BUMI</text><text class="tm-p" x="601.1" y="87.7" font-size="14.0" text-anchor="middle">+0.87%</text></a><a href="scope.html?q=DSSA"><rect class="it" x="674.9" y="18.0" width="85.2" height="105.2" fill="#067a24"><title>DSSA · 705 · +17.50% · likuid 192.7 M</title></rect><text class="tm-t" x="717.5" y="67.9" font-size="18.0" text-anchor="middle">DSSA</text><text class="tm-p" x="717.5" y="87.7" font-size="14.0" text-anchor="middle">+17.50%</text></a><a href="scope.html?q=AADI"><rect class="it" x="527.3" y="123.2" width="86.0" height="98.9" fill="#5f6b62"><title>AADI · 10.250 · +0.99% · likuid 182.8 M</title></rect><text class="tm-t" x="570.3" y="169.9" font-size="18.0" text-anchor="middle">AADI</text><text class="tm-p" x="570.3" y="189.7" font-size="14.0" text-anchor="middle">+0.99%</text></a><a href="scope.html?q=PTBA"><rect class="it" x="613.3" y="123.2" width="74.2" height="98.9" fill="#6b5f5f"><title>PTBA · 2.970 · -0.34% · likuid 157.5 M</title></rect><text class="tm-t" x="650.4" y="169.9" font-size="18.0" text-anchor="middle">PTBA</text><text class="tm-p" x="650.4" y="189.7" font-size="14.0" text-anchor="middle">-0.34%</text></a><a href="scope.html?q=CUAN"><rect class="it" x="687.5" y="123.2" width="72.7" height="98.9" fill="#6b5f5f"><title>CUAN · 354 · -1.12% · likuid 154.4 M</title></rect><text class="tm-t" x="723.8" y="169.9" font-size="18.0" text-anchor="middle">CUAN</text><text class="tm-p" x="723.8" y="189.7" font-size="14.0" text-anchor="middle">-1.12%</text></a><a href="scope.html?q=DEWA"><rect class="it" x="527.3" y="222.1" width="79.7" height="80.6" fill="#5f6b62"><title>DEWA · 226 · +0.89% · likuid 137.9 M</title></rect><text class="tm-t" x="567.2" y="259.6" font-size="18.0" text-anchor="middle">DEWA</text><text class="tm-p" x="567.2" y="279.4" font-size="14.0" text-anchor="middle">+0.89%</text></a><a href="scope.html?q=PTRO"><rect class="it" x="527.3" y="302.6" width="79.7" height="63.0" fill="#0f7a2c"><title>PTRO · 2.090 · +3.98% · likuid 107.9 M</title></rect><text class="tm-t" x="567.2" y="331.6" font-size="16.9" text-anchor="middle">PTRO</text><text class="tm-p" x="567.2" y="350.2" font-size="13.2" text-anchor="middle">+3.98%</text></a><a href="scope.html?q=ADRO"><rect class="it" x="527.3" y="365.6" width="79.7" height="62.4" fill="#5f6b62"><title>ADRO · 2.330 · +0.87% · likuid 106.8 M</title></rect><text class="tm-t" x="567.2" y="394.3" font-size="16.8" text-anchor="middle">ADRO</text><text class="tm-p" x="567.2" y="412.8" font-size="13.1" text-anchor="middle">+0.87%</text></a><a href="scope.html?q=ENRG"><rect class="it" x="607.0" y="222.1" width="82.0" height="60.2" fill="#5f6b62"><title>ENRG · 560 · +0.90% · likuid 106.1 M</title></rect><text class="tm-t" x="648.0" y="249.7" font-size="16.7" text-anchor="middle">ENRG</text><text class="tm-p" x="648.0" y="268.1" font-size="13.0" text-anchor="middle">+0.90%</text></a><a href="scope.html?q=PGAS"><rect class="it" x="689.0" y="222.1" width="71.2" height="60.2" fill="#0f7a2c"><title>PGAS · 1.485 · +3.85% · likuid 92.1 M</title></rect><text class="tm-t" x="724.6" y="249.8" font-size="15.6" text-anchor="middle">PGAS</text><text class="tm-p" x="724.6" y="267.0" font-size="12.2" text-anchor="middle">+3.85%</text></a><a href="scope.html?q=MEDC"><rect class="it" x="607.0" y="282.3" width="60.0" height="53.5" fill="#a03a3a"><title>MEDC · 1.180 · -1.67% · likuid 68.9 M</title></rect><text class="tm-t" x="637.0" y="307.0" font-size="13.5" text-anchor="middle">MEDC</text><text class="tm-p" x="637.0" y="321.8" font-size="10.5" text-anchor="middle">-1.67%</text></a><a href="scope.html?q=ADMR"><rect class="it" x="607.0" y="335.7" width="60.0" height="48.9" fill="#5f6b62"><title>ADMR · 1.320 · +0.76% · likuid 63.0 M</title></rect><text class="tm-t" x="637.0" y="358.2" font-size="12.9" text-anchor="middle">ADMR</text><text class="tm-p" x="637.0" y="372.4" font-size="10.1" text-anchor="middle">+0.76%</text></a><a href="scope.html?q=ITMG"><rect class="it" x="607.0" y="384.6" width="60.0" height="43.4" fill="#2f7a3e"><title>ITMG · 24.825 · +1.43% · likuid 55.9 M</title></rect><text class="tm-t" x="637.0" y="404.5" font-size="12.1" text-anchor="middle">ITMG</text><text class="tm-p" x="637.0" y="417.8" font-size="9.5" text-anchor="middle">+1.43%</text></a><a href="scope.html?q=BULL"><rect class="it" x="667.0" y="282.3" width="50.9" height="46.8" fill="#a03a3a"><title>BULL · 214 · -1.83% · likuid 51.3 M</title></rect><text class="tm-t" x="692.5" y="303.9" font-size="11.6" text-anchor="middle">BULL</text><text class="tm-p" x="692.5" y="316.7" font-size="9.1" text-anchor="middle">-1.83%</text></a><a href="scope.html?q=AKRA"><rect class="it" x="717.9" y="282.3" width="42.2" height="46.8" fill="#a03a3a"><title>AKRA · 1.340 · -2.19% · likuid 42.5 M</title></rect><text class="tm-t" x="739.0" y="304.1" font-size="10.6" text-anchor="middle">AKRA</text><text class="tm-p" x="739.0" y="315.7" font-size="8.3" text-anchor="middle">-2.19%</text></a><a href="scope.html?q=INDY"><rect class="it" x="667.0" y="329.1" width="47.6" height="34.3" fill="#5f6b62"><title>INDY · 1.790 · +1.13% · likuid 35.1 M</title></rect><text class="tm-t" x="690.8" y="344.8" font-size="9.6" text-anchor="middle">INDY</text><text class="tm-p" x="690.8" y="355.4" font-size="7.5" text-anchor="middle">+1.13%</text></a><a href="scope.html?q=SGER"><rect class="it" x="714.6" y="329.1" width="45.6" height="34.3" fill="#1f7a35"><title>SGER · 630 · +3.28% · likuid 33.6 M</title></rect><text class="tm-t" x="737.4" y="344.9" font-size="9.4" text-anchor="middle">SGER</text><text class="tm-p" x="737.4" y="355.2" font-size="7.3" text-anchor="middle">+3.28%</text></a><a href="scope.html?q=BIPI"><rect class="it" x="667.0" y="363.4" width="43.0" height="35.1" fill="#2f7a3e"><title>BIPI · 79 · +1.28% · likuid 32.4 M</title></rect><text class="tm-t" x="688.5" y="379.6" font-size="9.2" text-anchor="middle">BIPI</text><text class="tm-p" x="688.5" y="389.7" font-size="7.2" text-anchor="middle">+1.28%</text></a><a href="scope.html?q=RAJA"><rect class="it" x="667.0" y="398.5" width="43.0" height="29.5" fill="#b02f2f"><title>RAJA · 378 · -3.57% · likuid 27.2 M</title></rect><text class="tm-t" x="688.5" y="412.0" font-size="8.5" text-anchor="middle">RAJA</text><text class="tm-p" x="688.5" y="421.3" font-size="6.6" text-anchor="middle">-3.57%</text></a><a href="scope.html?q=TEBE"><rect class="it" x="710.0" y="363.4" width="26.9" height="44.9" fill="#a03a3a"><title>TEBE · 1.315 · -1.87% · likuid 26.0 M</title></rect></a><a href="scope.html?q=PKPK"><rect class="it" x="736.9" y="363.4" width="23.3" height="44.9" fill="#6b5f5f"><title>PKPK · 6.075 · -0.41% · likuid 22.5 M</title></rect></a><a href="scope.html?q=TOBA"><rect class="it" x="710.0" y="408.4" width="50.2" height="19.6" fill="#c61a1a"><title>TOBA · 344 · -4.97% · likuid 21.2 M</title></rect><text class="tm-t" x="735.1" y="417.0" font-size="8.0" text-anchor="middle">TOBA</text><text class="tm-p" x="735.1" y="425.8" font-size="6.2" text-anchor="middle">-4.97%</text></a></g><g class="tm-g"><rect class="sec" x="762.2" y="0.0" width="217.0" height="430.0"/><rect x="762.2" y="0.0" width="217.0" height="16" fill="#2b2b2b"/><text class="tm-s" x="767.2" y="11.5">Basic Mat <tspan font-weight="500" opacity=".7">44</tspan></text><a href="scope.html?q=ANTM"><rect class="it" x="764.2" y="18.0" width="110.8" height="131.9" fill="#5f6b62"><title>ANTM · 2.710 · +0.74% · likuid 314.7 M</title></rect><text class="tm-t" x="819.6" y="81.3" font-size="18.0" text-anchor="middle">ANTM</text><text class="tm-p" x="819.6" y="101.1" font-size="14.0" text-anchor="middle">+0.74%</text></a><a href="scope.html?q=TPIA"><rect class="it" x="875.0" y="18.0" width="102.2" height="131.9" fill="#5f6b62"><title>TPIA · 1.255 · +0.80% · likuid 290.3 M</title></rect><text class="tm-t" x="926.1" y="81.3" font-size="18.0" text-anchor="middle">TPIA</text><text class="tm-p" x="926.1" y="101.1" font-size="14.0" text-anchor="middle">+0.80%</text></a><a href="scope.html?q=AMMN"><rect class="it" x="764.2" y="149.9" width="111.2" height="86.1" fill="#6b5f5f"><title>AMMN · 3.590 · -0.83% · likuid 206.0 M</title></rect><text class="tm-t" x="819.8" y="190.3" font-size="18.0" text-anchor="middle">AMMN</text><text class="tm-p" x="819.8" y="210.1" font-size="14.0" text-anchor="middle">-0.83%</text></a><a href="scope.html?q=TINS"><rect class="it" x="875.4" y="149.9" width="101.8" height="86.1" fill="#a03a3a"><title>TINS · 3.330 · -1.77% · likuid 188.6 M</title></rect><text class="tm-t" x="926.3" y="190.3" font-size="18.0" text-anchor="middle">TINS</text><text class="tm-p" x="926.3" y="210.1" font-size="14.0" text-anchor="middle">-1.77%</text></a><a href="scope.html?q=MDKA"><rect class="it" x="764.2" y="236.0" width="81.2" height="67.3" fill="#6b5f5f"><title>MDKA · 2.000 · -0.99% · likuid 117.6 M</title></rect><text class="tm-t" x="804.8" y="267.0" font-size="17.6" text-anchor="middle">MDKA</text><text class="tm-p" x="804.8" y="286.4" font-size="13.7" text-anchor="middle">-0.99%</text></a><a href="scope.html?q=BRMS"><rect class="it" x="764.2" y="303.3" width="81.2" height="63.7" fill="#b02f2f"><title>BRMS · 310 · -2.52% · likuid 111.3 M</title></rect><text class="tm-t" x="804.8" y="332.6" font-size="17.1" text-anchor="middle">BRMS</text><text class="tm-p" x="804.8" y="351.4" font-size="13.4" text-anchor="middle">-2.52%</text></a><a href="scope.html?q=BRPT"><rect class="it" x="764.2" y="367.0" width="81.2" height="61.0" fill="#c61a1a"><title>BRPT · 795 · -6.47% · likuid 106.7 M</title></rect><text class="tm-t" x="804.8" y="395.0" font-size="16.8" text-anchor="middle">BRPT</text><text class="tm-p" x="804.8" y="413.4" font-size="13.1" text-anchor="middle">-6.47%</text></a><a href="scope.html?q=PACK"><rect class="it" x="845.4" y="236.0" width="68.1" height="56.5" fill="#bd2424"><title>PACK · 276 · -4.17% · likuid 82.7 M</title></rect><text class="tm-t" x="879.4" y="262.0" font-size="14.8" text-anchor="middle">PACK</text><text class="tm-p" x="879.4" y="278.3" font-size="11.5" text-anchor="middle">-4.17%</text></a><a href="scope.html?q=EMAS"><rect class="it" x="913.4" y="236.0" width="63.8" height="56.5" fill="#a03a3a"><title>EMAS · 5.150 · -1.44% · likuid 77.5 M</title></rect><text class="tm-t" x="945.3" y="262.1" font-size="14.3" text-anchor="middle">EMAS</text><text class="tm-p" x="945.3" y="277.8" font-size="11.1" text-anchor="middle">-1.44%</text></a><a href="scope.html?q=INCO"><rect class="it" x="845.4" y="292.5" width="52.6" height="48.4" fill="#2f7a3e"><title>INCO · 3.480 · +2.35% · likuid 54.7 M</title></rect><text class="tm-t" x="871.6" y="314.9" font-size="12.0" text-anchor="middle">INCO</text><text class="tm-p" x="871.6" y="328.1" font-size="9.4" text-anchor="middle">+2.35%</text></a><a href="scope.html?q=MBMA"><rect class="it" x="897.9" y="292.5" width="39.9" height="48.4" fill="#5a5a5a"><title>MBMA · 302 · +0.00% · likuid 41.6 M</title></rect><text class="tm-t" x="917.9" y="315.1" font-size="10.5" text-anchor="middle">MBMA</text><text class="tm-p" x="917.9" y="326.6" font-size="8.2" text-anchor="middle">+0.00%</text></a><a href="scope.html?q=ESSA"><rect class="it" x="937.9" y="292.5" width="39.3" height="48.4" fill="#5f6b62"><title>ESSA · 490 · +0.41% · likuid 40.9 M</title></rect><text class="tm-t" x="957.5" y="315.1" font-size="10.4" text-anchor="middle">ESSA</text><text class="tm-p" x="957.5" y="326.5" font-size="8.1" text-anchor="middle">+0.41%</text></a><a href="scope.html?q=INKP"><rect class="it" x="845.4" y="340.9" width="40.0" height="45.0" fill="#a03a3a"><title>INKP · 6.300 · -1.95% · likuid 38.7 M</title></rect><text class="tm-t" x="865.3" y="361.8" font-size="10.1" text-anchor="middle">INKP</text><text class="tm-p" x="865.3" y="373.0" font-size="7.9" text-anchor="middle">-1.95%</text></a><a href="scope.html?q=NCKL"><rect class="it" x="845.4" y="385.9" width="40.0" height="42.1" fill="#5f6b62"><title>NCKL · 730 · +0.69% · likuid 36.2 M</title></rect><text class="tm-t" x="865.3" y="405.5" font-size="9.8" text-anchor="middle">NCKL</text><text class="tm-p" x="865.3" y="416.2" font-size="7.6" text-anchor="middle">+0.69%</text></a><a href="scope.html?q=ARCI"><rect class="it" x="885.3" y="340.9" width="35.5" height="44.5" fill="#1f7a35"><title>ARCI · 960 · +2.67% · likuid 34.0 M</title></rect><text class="tm-t" x="903.1" y="361.7" font-size="9.5" text-anchor="middle">ARCI</text><text class="tm-p" x="903.1" y="372.1" font-size="7.4" text-anchor="middle">+2.67%</text></a><a href="scope.html?q=PSAB"><rect class="it" x="885.3" y="385.3" width="35.5" height="42.7" fill="#5f6b62"><title>PSAB · 424 · +0.47% · likuid 32.7 M</title></rect><text class="tm-t" x="903.1" y="405.3" font-size="9.3" text-anchor="middle">PSAB</text><text class="tm-p" x="903.1" y="415.5" font-size="7.2" text-anchor="middle">+0.47%</text></a><a href="scope.html?q=SMGR"><rect class="it" x="920.9" y="340.9" width="28.7" height="42.5" fill="#6b5f5f"><title>SMGR · 1.410 · -0.35% · likuid 26.2 M</title></rect></a><a href="scope.html?q=SQMI"><rect class="it" x="949.6" y="340.9" width="27.6" height="42.5" fill="#1f7a35"><title>SQMI · 68 · +3.03% · likuid 25.2 M</title></rect></a><a href="scope.html?q=TKIM"><rect class="it" x="920.9" y="383.3" width="30.9" height="23.6" fill="#a03a3a"><title>TKIM · 6.125 · -1.21% · likuid 15.7 M</title></rect><text class="tm-t" x="936.3" y="393.9" font-size="8.0" text-anchor="middle">TKIM</text><text class="tm-p" x="936.3" y="402.7" font-size="6.2" text-anchor="middle">-1.21%</text></a><a href="scope.html?q=SRSN"><rect class="it" x="920.9" y="406.9" width="30.9" height="21.1" fill="#5a5a5a"><title>SRSN · 98 · +0.00% · likuid 14.0 M</title></rect><text class="tm-t" x="936.3" y="416.2" font-size="8.0" text-anchor="middle">SRSN</text><text class="tm-p" x="936.3" y="425.0" font-size="6.2" text-anchor="middle">+0.00%</text></a><a href="scope.html?q=INTP"><rect class="it" x="951.8" y="383.3" width="25.4" height="24.3" fill="#5f6b62"><title>INTP · 5.850 · +0.86% · likuid 13.3 M</title></rect></a><a href="scope.html?q=CMNT"><rect class="it" x="951.8" y="407.7" width="25.4" height="20.3" fill="#6b5f5f"><title>CMNT · 735 · -0.68% · likuid 11.1 M</title></rect></a></g><g class="tm-g"><rect class="sec" x="979.2" y="0.0" width="266.5" height="210.4"/><rect x="979.2" y="0.0" width="266.5" height="16" fill="#2b2b2b"/><text class="tm-s" x="984.2" y="11.5">Infrastructure <tspan font-weight="500" opacity=".7">24</tspan></text><a href="scope.html?q=TLKM"><rect class="it" x="981.2" y="18.0" width="166.8" height="190.4" fill="#1f7a35"><title>TLKM · 2.050 · +3.54% · likuid 717.6 M</title></rect><text class="tm-t" x="1064.6" y="110.5" font-size="18.0" text-anchor="middle">TLKM</text><text class="tm-p" x="1064.6" y="130.3" font-size="14.0" text-anchor="middle">+3.54%</text></a><a href="scope.html?q=ISAT"><rect class="it" x="1148.0" y="18.0" width="95.7" height="49.5" fill="#a03a3a"><title>ISAT · 1.405 · -1.40% · likuid 107.0 M</title></rect><text class="tm-t" x="1195.8" y="40.3" font-size="16.4" text-anchor="middle">ISAT</text><text class="tm-p" x="1195.8" y="58.3" font-size="12.8" text-anchor="middle">-1.40%</text></a><a href="scope.html?q=BREN"><rect class="it" x="1148.0" y="67.5" width="52.3" height="46.8" fill="#5f6b62"><title>BREN · 2.130 · +0.95% · likuid 55.4 M</title></rect><text class="tm-t" x="1174.1" y="89.1" font-size="11.8" text-anchor="middle">BREN</text><text class="tm-p" x="1174.1" y="102.1" font-size="9.2" text-anchor="middle">+0.95%</text></a><a href="scope.html?q=INET"><rect class="it" x="1200.3" y="67.5" width="43.4" height="46.8" fill="#067a24"><title>INET · 171 · +8.23% · likuid 45.9 M</title></rect><text class="tm-t" x="1222.0" y="89.3" font-size="10.7" text-anchor="middle">INET</text><text class="tm-p" x="1222.0" y="101.1" font-size="8.4" text-anchor="middle">+8.23%</text></a><a href="scope.html?q=TOWR"><rect class="it" x="1148.0" y="114.3" width="39.3" height="42.1" fill="#1f7a35"><title>TOWR · 362 · +2.84% · likuid 37.4 M</title></rect><text class="tm-t" x="1167.6" y="133.9" font-size="9.7" text-anchor="middle">TOWR</text><text class="tm-p" x="1167.6" y="144.5" font-size="7.6" text-anchor="middle">+2.84%</text></a><a href="scope.html?q=JSMR"><rect class="it" x="1148.0" y="156.4" width="39.3" height="28.6" fill="#5f6b62"><title>JSMR · 2.790 · +0.72% · likuid 25.4 M</title></rect><text class="tm-t" x="1167.6" y="169.5" font-size="8.0" text-anchor="middle">JSMR</text><text class="tm-p" x="1167.6" y="178.3" font-size="6.2" text-anchor="middle">+0.72%</text></a><a href="scope.html?q=EXCL"><rect class="it" x="1148.0" y="185.0" width="39.3" height="23.4" fill="#6b5f5f"><title>EXCL · 1.480 · -1.00% · likuid 20.8 M</title></rect><text class="tm-t" x="1167.6" y="195.5" font-size="8.0" text-anchor="middle">EXCL</text><text class="tm-p" x="1167.6" y="204.3" font-size="6.2" text-anchor="middle">-1.00%</text></a><a href="scope.html?q=ASLI"><rect class="it" x="1187.3" y="114.3" width="29.7" height="30.9" fill="#c61a1a"><title>ASLI · 175 · -6.91% · likuid 20.8 M</title></rect></a><a href="scope.html?q=KETR"><rect class="it" x="1217.0" y="114.3" width="26.7" height="30.9" fill="#1f7a35"><title>KETR · 470 · +3.07% · likuid 18.6 M</title></rect></a><a href="scope.html?q=CDIA"><rect class="it" x="1187.3" y="145.2" width="29.1" height="28.3" fill="#6b5f5f"><title>CDIA · 328 · -0.61% · likuid 18.6 M</title></rect></a><a href="scope.html?q=PGEO"><rect class="it" x="1216.4" y="145.2" width="27.3" height="28.3" fill="#5f6b62"><title>PGEO · 940 · +1.08% · likuid 17.4 M</title></rect></a><a href="scope.html?q=SSIA"><rect class="it" x="1187.3" y="173.5" width="18.2" height="34.9" fill="#a03a3a"><title>SSIA · 1.020 · -1.45% · likuid 14.3 M</title></rect></a><a href="scope.html?q=POWR"><rect class="it" x="1205.4" y="173.5" width="14.6" height="24.3" fill="#6b5f5f"><title>POWR · 955 · -1.04% · likuid 8.0 M</title></rect></a><a href="scope.html?q=MTEL"><rect class="it" x="1205.4" y="197.8" width="14.6" height="10.6" fill="#2f7a3e"><title>MTEL · 340 · +1.80% · likuid 3.5 M</title></rect></a><a href="scope.html?q=TOTL"><rect class="it" x="1220.1" y="173.5" width="13.0" height="11.8" fill="#5f6b62"><title>TOTL · 1.410 · +0.71% · likuid 3.5 M</title></rect></a><a href="scope.html?q=OASA"><rect class="it" x="1233.0" y="173.5" width="10.6" height="11.8" fill="#0f7a2c"><title>OASA · 164 · +3.80% · likuid 2.8 M</title></rect></a><a href="scope.html?q=BDKR"><rect class="it" x="1220.1" y="185.3" width="9.4" height="12.5" fill="#1f7a35"><title>BDKR · 116 · +2.65% · likuid 2.6 M</title></rect></a><a href="scope.html?q=KOKA"><rect class="it" x="1220.1" y="197.8" width="9.4" height="10.6" fill="#a03a3a"><title>KOKA · 108 · -1.82% · likuid 2.2 M</title></rect></a><a href="scope.html?q=PBSA"><rect class="it" x="1229.5" y="185.3" width="7.4" height="12.2" fill="#5a5a5a"><title>PBSA · 276 · +0.00% · likuid 2.1 M</title></rect></a><a href="scope.html?q=KEEN"><rect class="it" x="1236.9" y="185.3" width="6.8" height="12.2" fill="#067a24"><title>KEEN · 810 · +5.88% · likuid 1.9 M</title></rect></a><a href="scope.html?q=GMFI"><rect class="it" x="1229.5" y="197.5" width="7.5" height="10.9" fill="#c61a1a"><title>GMFI · 38 · -5.00% · likuid 1.8 M</title></rect></a><a href="scope.html?q=KBLV"><rect class="it" x="1236.9" y="197.5" width="6.8" height="10.9" fill="#067a24"><title>KBLV · 80 · +15.94% · likuid 1.7 M</title></rect></a></g><g class="tm-g"><rect class="sec" x="1245.7" y="0.0" width="154.3" height="210.4"/><rect x="1245.7" y="0.0" width="154.3" height="16" fill="#2b2b2b"/><text class="tm-s" x="1250.7" y="11.5">Industrials</text><a href="scope.html?q=ASII"><rect class="it" x="1247.7" y="18.0" width="150.3" height="97.3" fill="#1f7a35"><title>ASII · 5.150 · +3.00% · likuid 334.4 M</title></rect><text class="tm-t" x="1322.8" y="64.0" font-size="18.0" text-anchor="middle">ASII</text><text class="tm-p" x="1322.8" y="83.8" font-size="14.0" text-anchor="middle">+3.00%</text></a><a href="scope.html?q=SINI"><rect class="it" x="1247.7" y="115.3" width="57.8" height="93.1" fill="#5f6b62"><title>SINI · 7.675 · +0.33% · likuid 122.9 M</title></rect><text class="tm-t" x="1276.6" y="159.2" font-size="17.5" text-anchor="middle">SINI</text><text class="tm-p" x="1276.6" y="178.4" font-size="13.6" text-anchor="middle">+0.33%</text></a><a href="scope.html?q=UNTR"><rect class="it" x="1305.5" y="115.3" width="92.5" height="40.5" fill="#2f7a3e"><title>UNTR · 23.375 · +1.52% · likuid 85.7 M</title></rect><text class="tm-t" x="1351.7" y="133.4" font-size="14.6" text-anchor="middle">UNTR</text><text class="tm-p" x="1351.7" y="149.5" font-size="11.4" text-anchor="middle">+1.52%</text></a><a href="scope.html?q=IMPC"><rect class="it" x="1305.5" y="155.9" width="42.7" height="26.5" fill="#bd2424"><title>IMPC · 740 · -4.52% · likuid 25.9 M</title></rect><text class="tm-t" x="1326.8" y="167.9" font-size="8.0" text-anchor="middle">IMPC</text><text class="tm-p" x="1326.8" y="176.8" font-size="6.2" text-anchor="middle">-4.52%</text></a><a href="scope.html?q=SMIL"><rect class="it" x="1305.5" y="182.4" width="42.7" height="26.0" fill="#a03a3a"><title>SMIL · 402 · -1.47% · likuid 25.4 M</title></rect><text class="tm-t" x="1326.8" y="194.2" font-size="8.0" text-anchor="middle">SMIL</text><text class="tm-p" x="1326.8" y="203.0" font-size="6.2" text-anchor="middle">-1.47%</text></a><a href="scope.html?q=BNBR"><rect class="it" x="1348.2" y="155.9" width="30.4" height="27.2" fill="#5a5a5a"><title>BNBR · 40 · +0.00% · likuid 18.9 M</title></rect><text class="tm-t" x="1363.4" y="168.3" font-size="8.0" text-anchor="middle">BNBR</text><text class="tm-p" x="1363.4" y="177.1" font-size="6.2" text-anchor="middle">+0.00%</text></a><a href="scope.html?q=MARK"><rect class="it" x="1378.5" y="155.9" width="19.5" height="27.2" fill="#6b5f5f"><title>MARK · 990 · -0.50% · likuid 12.1 M</title></rect></a><a href="scope.html?q=ASGR"><rect class="it" x="1348.2" y="183.1" width="15.4" height="16.8" fill="#6b5f5f"><title>ASGR · 2.490 · -0.40% · likuid 5.9 M</title></rect></a><a href="scope.html?q=FOLK"><rect class="it" x="1348.2" y="199.9" width="15.4" height="8.4" fill="#067a24"><title>FOLK · 66 · +8.20% · likuid 3.0 M</title></rect></a><a href="scope.html?q=ARNA"><rect class="it" x="1363.6" y="183.1" width="12.3" height="8.6" fill="#5a5a5a"><title>ARNA · 498 · +0.00% · likuid 2.4 M</title></rect></a><a href="scope.html?q=PIPA"><rect class="it" x="1363.6" y="191.7" width="12.3" height="8.5" fill="#067a24"><title>PIPA · 82 · +6.49% · likuid 2.4 M</title></rect></a><a href="scope.html?q=MUTU"><rect class="it" x="1363.6" y="200.2" width="12.3" height="8.2" fill="#5a5a5a"><title>MUTU · 101 · +0.00% · likuid 2.3 M</title></rect></a><a href="scope.html?q=GPSO"><rect class="it" x="1375.8" y="183.1" width="11.2" height="8.9" fill="#5a5a5a"><title>GPSO · 185 · +0.00% · likuid 2.3 M</title></rect></a><a href="scope.html?q=BACH"><rect class="it" x="1387.0" y="183.1" width="11.0" height="8.9" fill="#6b5f5f"><title>BACH · 206 · -0.96% · likuid 2.2 M</title></rect></a><a href="scope.html?q=PADA"><rect class="it" x="1375.8" y="192.0" width="9.9" height="8.4" fill="#067a24"><title>PADA · 87 · +10.13% · likuid 1.9 M</title></rect></a><a href="scope.html?q=HOPE"><rect class="it" x="1375.8" y="200.4" width="9.9" height="8.0" fill="#6b5f5f"><title>HOPE · 142 · -0.70% · likuid 1.8 M</title></rect></a><a href="scope.html?q=HEXA"><rect class="it" x="1385.7" y="192.0" width="6.5" height="11.6" fill="#6b5f5f"><title>HEXA · 2.930 · -0.34% · likuid 1.7 M</title></rect></a><a href="scope.html?q=CTTH"><rect class="it" x="1392.2" y="192.0" width="5.8" height="11.6" fill="#5a5a5a"><title>CTTH · 63 · +0.00% · likuid 1.5 M</title></rect></a><a href="scope.html?q=IKAI"><rect class="it" x="1385.7" y="203.7" width="12.3" height="4.7" fill="#067a24"><title>IKAI · 19 · +5.56% · likuid 1.3 M</title></rect></a></g><g class="tm-g"><rect class="sec" x="979.2" y="210.4" width="141.9" height="219.6"/><rect x="979.2" y="210.4" width="141.9" height="16" fill="#2b2b2b"/><text class="tm-s" x="984.2" y="221.9">Consumer NonCyc</text><a href="scope.html?q=AMRT"><rect class="it" x="981.2" y="228.4" width="80.4" height="53.5" fill="#b02f2f"><title>AMRT · 940 · -3.59% · likuid 98.1 M</title></rect><text class="tm-t" x="1021.4" y="252.8" font-size="15.6" text-anchor="middle">AMRT</text><text class="tm-p" x="1021.4" y="270.0" font-size="12.2" text-anchor="middle">-3.59%</text></a><a href="scope.html?q=ICBP"><rect class="it" x="1061.5" y="228.4" width="57.5" height="53.5" fill="#a03a3a"><title>ICBP · 6.200 · -1.98% · likuid 70.2 M</title></rect><text class="tm-t" x="1090.3" y="253.2" font-size="13.2" text-anchor="middle">ICBP</text><text class="tm-p" x="1090.3" y="267.7" font-size="10.3" text-anchor="middle">-1.98%</text></a><a href="scope.html?q=INDF"><rect class="it" x="981.2" y="281.9" width="52.6" height="51.3" fill="#5a5a5a"><title>INDF · 6.875 · +0.00% · likuid 61.6 M</title></rect><text class="tm-t" x="1007.5" y="305.7" font-size="12.4" text-anchor="middle">INDF</text><text class="tm-p" x="1007.5" y="319.3" font-size="9.6" text-anchor="middle">+0.00%</text></a><a href="scope.html?q=UNVR"><rect class="it" x="1033.8" y="281.9" width="43.4" height="51.3" fill="#5f6b62"><title>UNVR · 1.525 · +0.66% · likuid 50.8 M</title></rect><text class="tm-t" x="1055.5" y="305.9" font-size="11.2" text-anchor="middle">UNVR</text><text class="tm-p" x="1055.5" y="318.2" font-size="8.8" text-anchor="middle">+0.66%</text></a><a href="scope.html?q=CPIN"><rect class="it" x="1077.2" y="281.9" width="41.8" height="51.3" fill="#a03a3a"><title>CPIN · 2.310 · -1.70% · likuid 49.0 M</title></rect><text class="tm-t" x="1098.1" y="305.9" font-size="11.0" text-anchor="middle">CPIN</text><text class="tm-p" x="1098.1" y="318.1" font-size="8.6" text-anchor="middle">-1.70%</text></a><a href="scope.html?q=AALI"><rect class="it" x="981.2" y="333.2" width="33.6" height="56.3" fill="#6b5f5f"><title>AALI · 9.375 · -0.79% · likuid 43.1 M</title></rect><text class="tm-t" x="998.0" y="359.8" font-size="10.4" text-anchor="middle">AALI</text><text class="tm-p" x="998.0" y="371.2" font-size="8.1" text-anchor="middle">-0.79%</text></a><a href="scope.html?q=ULTJ"><rect class="it" x="981.2" y="389.6" width="33.6" height="38.4" fill="#5a5a5a"><title>ULTJ · 2.050 · +0.00% · likuid 29.4 M</title></rect><text class="tm-t" x="998.0" y="407.5" font-size="8.6" text-anchor="middle">ULTJ</text><text class="tm-p" x="998.0" y="416.9" font-size="6.7" text-anchor="middle">+0.00%</text></a><a href="scope.html?q=JPFA"><rect class="it" x="1014.7" y="333.2" width="34.4" height="34.6" fill="#b02f2f"><title>JPFA · 1.500 · -3.23% · likuid 27.1 M</title></rect><text class="tm-t" x="1031.9" y="349.3" font-size="8.2" text-anchor="middle">JPFA</text><text class="tm-p" x="1031.9" y="358.3" font-size="6.4" text-anchor="middle">-3.23%</text></a><a href="scope.html?q=TAPG"><rect class="it" x="1014.7" y="367.9" width="34.4" height="33.0" fill="#6b5f5f"><title>TAPG · 1.905 · -0.26% · likuid 25.8 M</title></rect><text class="tm-t" x="1031.9" y="383.1" font-size="8.0" text-anchor="middle">TAPG</text><text class="tm-p" x="1031.9" y="392.0" font-size="6.2" text-anchor="middle">-0.26%</text></a><a href="scope.html?q=GGRM"><rect class="it" x="1014.7" y="400.8" width="34.4" height="27.2" fill="#2f7a3e"><title>GGRM · 15.350 · +1.82% · likuid 21.3 M</title></rect><text class="tm-t" x="1031.9" y="413.2" font-size="8.0" text-anchor="middle">GGRM</text><text class="tm-p" x="1031.9" y="422.0" font-size="6.2" text-anchor="middle">+1.82%</text></a><a href="scope.html?q=JARR"><rect class="it" x="1049.1" y="333.2" width="24.9" height="30.1" fill="#5a5a5a"><title>JARR · 2.280 · +0.00% · likuid 17.1 M</title></rect></a><a href="scope.html?q=AYAM"><rect class="it" x="1074.0" y="333.2" width="22.7" height="30.1" fill="#5f6b62"><title>AYAM · 490 · +0.82% · likuid 15.6 M</title></rect></a><a href="scope.html?q=LSIP"><rect class="it" x="1096.7" y="333.2" width="22.3" height="30.1" fill="#5f6b62"><title>LSIP · 1.515 · +0.66% · likuid 15.3 M</title></rect></a><a href="scope.html?q=COCO"><rect class="it" x="1049.1" y="363.4" width="28.6" height="22.4" fill="#1f7a35"><title>COCO · 73 · +2.82% · likuid 14.6 M</title></rect></a><a href="scope.html?q=STRK"><rect class="it" x="1049.1" y="385.7" width="28.6" height="22.1" fill="#2f7a3e"><title>STRK · 89 · +2.30% · likuid 14.4 M</title></rect></a><a href="scope.html?q=CMRY"><rect class="it" x="1049.1" y="407.9" width="28.6" height="20.1" fill="#b02f2f"><title>CMRY · 4.140 · -2.59% · likuid 13.2 M</title></rect></a><a href="scope.html?q=HMSP"><rect class="it" x="1077.7" y="363.4" width="21.7" height="26.2" fill="#2f7a3e"><title>HMSP · 660 · +1.54% · likuid 12.9 M</title></rect></a><a href="scope.html?q=MYOR"><rect class="it" x="1099.4" y="363.4" width="19.6" height="26.2" fill="#6b5f5f"><title>MYOR · 1.345 · -1.10% · likuid 11.7 M</title></rect></a><a href="scope.html?q=GULA"><rect class="it" x="1077.7" y="389.6" width="23.8" height="20.4" fill="#5a5a5a"><title>GULA · 700 · +0.00% · likuid 11.1 M</title></rect></a><a href="scope.html?q=SSMS"><rect class="it" x="1077.7" y="410.0" width="23.8" height="18.0" fill="#5a5a5a"><title>SSMS · 960 · +0.00% · likuid 9.8 M</title></rect></a><a href="scope.html?q=DEWI"><rect class="it" x="1101.5" y="389.6" width="17.5" height="21.6" fill="#1f7a35"><title>DEWI · 242 · +3.42% · likuid 8.6 M</title></rect></a><a href="scope.html?q=CLEO"><rect class="it" x="1101.5" y="411.1" width="17.5" height="16.9" fill="#6b5f5f"><title>CLEO · 366 · -1.08% · likuid 6.7 M</title></rect></a></g><g class="tm-g"><rect class="sec" x="1121.0" y="210.4" width="110.5" height="219.6"/><rect x="1121.0" y="210.4" width="110.5" height="16" fill="#2b2b2b"/><text class="tm-s" x="1126.0" y="221.9">Consumer Cyclic</text><a href="scope.html?q=BUVA"><rect class="it" x="1123.0" y="228.4" width="62.5" height="60.2" fill="#a03a3a"><title>BUVA · 260 · -2.26% · likuid 86.6 M</title></rect><text class="tm-t" x="1154.3" y="256.3" font-size="14.6" text-anchor="middle">BUVA</text><text class="tm-p" x="1154.3" y="272.4" font-size="11.4" text-anchor="middle">-2.26%</text></a><a href="scope.html?q=ERAA"><rect class="it" x="1185.6" y="228.4" width="44.0" height="60.2" fill="#a03a3a"><title>ERAA · 486 · -1.22% · likuid 60.9 M</title></rect><text class="tm-t" x="1207.6" y="256.6" font-size="12.2" text-anchor="middle">ERAA</text><text class="tm-p" x="1207.6" y="270.1" font-size="9.6" text-anchor="middle">-1.22%</text></a><a href="scope.html?q=VKTR"><rect class="it" x="1123.0" y="288.6" width="60.6" height="39.7" fill="#6b5f5f"><title>VKTR · 230 · -0.86% · likuid 55.3 M</title></rect><text class="tm-t" x="1153.3" y="306.7" font-size="11.7" text-anchor="middle">VKTR</text><text class="tm-p" x="1153.3" y="319.5" font-size="9.1" text-anchor="middle">-0.86%</text></a><a href="scope.html?q=DOOH"><rect class="it" x="1183.6" y="288.6" width="45.9" height="39.7" fill="#067a24"><title>DOOH · 212 · +15.85% · likuid 41.9 M</title></rect><text class="tm-t" x="1206.6" y="306.9" font-size="10.2" text-anchor="middle">DOOH</text><text class="tm-p" x="1206.6" y="318.1" font-size="7.9" text-anchor="middle">+15.85%</text></a><a href="scope.html?q=CSMI"><rect class="it" x="1123.0" y="328.3" width="39.6" height="38.6" fill="#c61a1a"><title>CSMI · 448 · -6.67% · likuid 35.1 M</title></rect><text class="tm-t" x="1142.8" y="346.1" font-size="9.3" text-anchor="middle">CSMI</text><text class="tm-p" x="1142.8" y="356.4" font-size="7.3" text-anchor="middle">-6.67%</text></a><a href="scope.html?q=NATO"><rect class="it" x="1123.0" y="366.8" width="39.6" height="32.1" fill="#2f7a3e"><title>NATO · 930 · +2.20% · likuid 29.2 M</title></rect><text class="tm-t" x="1142.8" y="381.6" font-size="8.5" text-anchor="middle">NATO</text><text class="tm-p" x="1142.8" y="390.9" font-size="6.6" text-anchor="middle">+2.20%</text></a><a href="scope.html?q=FORU"><rect class="it" x="1123.0" y="398.9" width="39.6" height="29.1" fill="#067a24"><title>FORU · 74 · +8.82% · likuid 26.5 M</title></rect><text class="tm-t" x="1142.8" y="412.2" font-size="8.1" text-anchor="middle">FORU</text><text class="tm-p" x="1142.8" y="421.1" font-size="6.3" text-anchor="middle">+8.82%</text></a><a href="scope.html?q=HRTA"><rect class="it" x="1162.6" y="328.3" width="37.5" height="26.8" fill="#067a24"><title>HRTA · 1.405 · +4.85% · likuid 23.1 M</title></rect><text class="tm-t" x="1181.4" y="340.5" font-size="8.0" text-anchor="middle">HRTA</text><text class="tm-p" x="1181.4" y="349.3" font-size="6.2" text-anchor="middle">+4.85%</text></a><a href="scope.html?q=ACES"><rect class="it" x="1200.2" y="328.3" width="29.4" height="26.8" fill="#5f6b62"><title>ACES · 342 · +1.18% · likuid 18.1 M</title></rect></a><a href="scope.html?q=MAPA"><rect class="it" x="1162.6" y="355.1" width="30.1" height="25.4" fill="#067a24"><title>MAPA · 595 · +6.25% · likuid 17.6 M</title></rect><text class="tm-t" x="1177.7" y="366.6" font-size="8.0" text-anchor="middle">MAPA</text><text class="tm-p" x="1177.7" y="375.4" font-size="6.2" text-anchor="middle">+6.25%</text></a><a href="scope.html?q=KOTA"><rect class="it" x="1192.8" y="355.1" width="20.3" height="25.4" fill="#c61a1a"><title>KOTA · 53 · -5.36% · likuid 11.8 M</title></rect></a><a href="scope.html?q=SCMA"><rect class="it" x="1213.0" y="355.1" width="16.5" height="25.4" fill="#a03a3a"><title>SCMA · 134 · -1.47% · likuid 9.6 M</title></rect></a><a href="scope.html?q=MDIA"><rect class="it" x="1162.6" y="380.4" width="16.1" height="24.2" fill="#a03a3a"><title>MDIA · 68 · -1.45% · likuid 8.9 M</title></rect></a><a href="scope.html?q=AUTO"><rect class="it" x="1162.6" y="404.6" width="16.1" height="23.4" fill="#2f7a3e"><title>AUTO · 3.290 · +2.17% · likuid 8.6 M</title></rect></a><a href="scope.html?q=SMSM"><rect class="it" x="1178.7" y="380.4" width="21.4" height="16.4" fill="#5f6b62"><title>SMSM · 1.645 · +0.30% · likuid 8.1 M</title></rect></a><a href="scope.html?q=MPMX"><rect class="it" x="1178.7" y="396.9" width="21.4" height="15.9" fill="#6b5f5f"><title>MPMX · 1.075 · -0.46% · likuid 7.8 M</title></rect></a><a href="scope.html?q=MAPI"><rect class="it" x="1178.7" y="412.8" width="21.4" height="15.2" fill="#a03a3a"><title>MAPI · 1.250 · -1.96% · likuid 7.5 M</title></rect></a><a href="scope.html?q=MNCN"><rect class="it" x="1200.1" y="380.4" width="15.5" height="20.8" fill="#2f7a3e"><title>MNCN · 72 · +1.41% · likuid 7.4 M</title></rect></a><a href="scope.html?q=MINA"><rect class="it" x="1215.5" y="380.4" width="14.0" height="20.8" fill="#5f6b62"><title>MINA · 128 · +0.79% · likuid 6.7 M</title></rect></a><a href="scope.html?q=MGLV"><rect class="it" x="1200.1" y="401.2" width="20.6" height="13.5" fill="#5f6b62"><title>MGLV · 8.250 · +0.30% · likuid 6.4 M</title></rect></a><a href="scope.html?q=GRPH"><rect class="it" x="1200.1" y="414.8" width="20.6" height="13.2" fill="#5a5a5a"><title>GRPH · 93 · +0.00% · likuid 6.3 M</title></rect></a><a href="scope.html?q=GJTL"><rect class="it" x="1220.7" y="401.2" width="8.8" height="26.8" fill="#2f7a3e"><title>GJTL · 1.100 · +1.38% · likuid 5.4 M</title></rect></a></g><g class="tm-g"><rect class="sec" x="1231.5" y="210.4" width="168.5" height="112.1"/><rect x="1231.5" y="210.4" width="168.5" height="16" fill="#2b2b2b"/><text class="tm-s" x="1236.5" y="221.9">Technology <tspan font-weight="500" opacity=".7">15</tspan></text><a href="scope.html?q=GOTO"><rect class="it" x="1233.5" y="228.4" width="115.7" height="92.1" fill="#0f7a2c"><title>GOTO · 25 · +4.17% · likuid 267.5 M</title></rect><text class="tm-t" x="1291.4" y="271.7" font-size="18.0" text-anchor="middle">GOTO</text><text class="tm-p" x="1291.4" y="291.5" font-size="14.0" text-anchor="middle">+4.17%</text></a><a href="scope.html?q=WIFI"><rect class="it" x="1349.2" y="228.4" width="48.8" height="28.6" fill="#067a24"><title>WIFI · 840 · +6.33% · likuid 35.0 M</title></rect><text class="tm-t" x="1373.6" y="241.3" font-size="8.9" text-anchor="middle">WIFI</text><text class="tm-p" x="1373.6" y="251.1" font-size="6.9" text-anchor="middle">+6.33%</text></a><a href="scope.html?q=UVCR"><rect class="it" x="1349.2" y="257.0" width="25.4" height="25.7" fill="#c61a1a"><title>UVCR · 181 · -6.70% · likuid 16.4 M</title></rect></a><a href="scope.html?q=EMTK"><rect class="it" x="1374.6" y="257.0" width="23.4" height="25.7" fill="#a03a3a"><title>EMTK · 294 · -1.34% · likuid 15.2 M</title></rect></a><a href="scope.html?q=BUKA"><rect class="it" x="1349.2" y="282.7" width="23.9" height="24.3" fill="#067a24"><title>BUKA · 105 · +8.25% · likuid 14.6 M</title></rect></a><a href="scope.html?q=IRSX"><rect class="it" x="1349.2" y="306.9" width="23.9" height="13.5" fill="#1f7a35"><title>IRSX · 169 · +2.42% · likuid 8.1 M</title></rect></a><a href="scope.html?q=CYBR"><rect class="it" x="1373.1" y="282.7" width="24.9" height="12.5" fill="#2f7a3e"><title>CYBR · 344 · +1.78% · likuid 7.8 M</title></rect></a><a href="scope.html?q=WIRG"><rect class="it" x="1373.1" y="295.2" width="13.0" height="9.2" fill="#5a5a5a"><title>WIRG · 38 · +0.00% · likuid 3.0 M</title></rect></a><a href="scope.html?q=TRON"><rect class="it" x="1386.2" y="295.2" width="11.8" height="9.2" fill="#2f7a3e"><title>TRON · 56 · +1.82% · likuid 2.7 M</title></rect></a><a href="scope.html?q=MPIX"><rect class="it" x="1373.1" y="304.4" width="10.0" height="8.3" fill="#0f7a2c"><title>MPIX · 140 · +4.48% · likuid 2.1 M</title></rect></a><a href="scope.html?q=KREN"><rect class="it" x="1373.1" y="312.7" width="10.0" height="7.8" fill="#5a5a5a"><title>KREN · 13 · +0.00% · likuid 2.0 M</title></rect></a><a href="scope.html?q=MLPT"><rect class="it" x="1383.1" y="304.4" width="7.7" height="8.5" fill="#2f7a3e"><title>MLPT · 390 · +1.56% · likuid 1.6 M</title></rect></a><a href="scope.html?q=ELIT"><rect class="it" x="1390.9" y="304.4" width="7.1" height="8.5" fill="#5f6b62"><title>ELIT · 183 · +0.55% · likuid 1.5 M</title></rect></a><a href="scope.html?q=PTSN"><rect class="it" x="1383.1" y="312.9" width="8.0" height="7.6" fill="#c61a1a"><title>PTSN · 242 · -6.92% · likuid 1.5 M</title></rect></a><a href="scope.html?q=MSTI"><rect class="it" x="1391.1" y="312.9" width="6.9" height="7.6" fill="#6b5f5f"><title>MSTI · 1.110 · -0.45% · likuid 1.3 M</title></rect></a></g><g class="tm-g"><rect class="sec" x="1231.5" y="322.5" width="84.7" height="107.5"/><rect x="1231.5" y="322.5" width="84.7" height="16" fill="#2b2b2b"/><text class="tm-s" x="1236.5" y="334.0">Property</text><a href="scope.html?q=DMAS"><rect class="it" x="1233.5" y="340.5" width="57.5" height="32.9" fill="#5f6b62"><title>DMAS · 163 · +0.62% · likuid 49.2 M</title></rect><text class="tm-t" x="1262.3" y="355.4" font-size="10.4" text-anchor="middle">DMAS</text><text class="tm-p" x="1262.3" y="366.8" font-size="8.1" text-anchor="middle">+0.62%</text></a><a href="scope.html?q=PANI"><rect class="it" x="1291.1" y="340.5" width="23.2" height="32.9" fill="#5a5a5a"><title>PANI · 3.710 · +0.00% · likuid 19.8 M</title></rect></a><a href="scope.html?q=PWON"><rect class="it" x="1233.5" y="373.4" width="26.0" height="28.6" fill="#6b5f5f"><title>PWON · 256 · -0.78% · likuid 19.3 M</title></rect></a><a href="scope.html?q=KIJA"><rect class="it" x="1233.5" y="402.0" width="26.0" height="26.0" fill="#1f7a35"><title>KIJA · 109 · +2.83% · likuid 17.5 M</title></rect></a><a href="scope.html?q=BSDE"><rect class="it" x="1259.5" y="373.4" width="22.6" height="19.3" fill="#5a5a5a"><title>BSDE · 462 · +0.00% · likuid 11.3 M</title></rect></a><a href="scope.html?q=SMRA"><rect class="it" x="1259.5" y="392.8" width="22.6" height="17.6" fill="#2f7a3e"><title>SMRA · 258 · +2.38% · likuid 10.3 M</title></rect></a><a href="scope.html?q=CTRA"><rect class="it" x="1259.5" y="410.4" width="22.6" height="17.6" fill="#5f6b62"><title>CTRA · 498 · +0.81% · likuid 10.3 M</title></rect></a><a href="scope.html?q=CBDK"><rect class="it" x="1282.1" y="373.4" width="20.9" height="16.3" fill="#6b5f5f"><title>CBDK · 2.700 · -0.74% · likuid 8.9 M</title></rect></a><a href="scope.html?q=ELTY"><rect class="it" x="1303.0" y="373.4" width="11.2" height="16.3" fill="#5a5a5a"><title>ELTY · 17 · +0.00% · likuid 4.8 M</title></rect></a><a href="scope.html?q=GPRA"><rect class="it" x="1282.1" y="389.8" width="11.2" height="14.0" fill="#5f6b62"><title>GPRA · 91 · +1.11% · likuid 4.1 M</title></rect></a><a href="scope.html?q=BKSL"><rect class="it" x="1293.3" y="389.8" width="11.0" height="14.0" fill="#1f7a35"><title>BKSL · 38 · +2.70% · likuid 4.0 M</title></rect></a><a href="scope.html?q=LPKR"><rect class="it" x="1304.3" y="389.8" width="9.9" height="14.0" fill="#067a24"><title>LPKR · 42 · +5.00% · likuid 3.6 M</title></rect></a><a href="scope.html?q=INDO"><rect class="it" x="1282.1" y="403.7" width="10.0" height="12.9" fill="#2f7a3e"><title>INDO · 133 · +1.53% · likuid 3.4 M</title></rect></a><a href="scope.html?q=TRIN"><rect class="it" x="1282.1" y="416.6" width="10.0" height="11.4" fill="#c61a1a"><title>TRIN · 75 · -5.06% · likuid 2.9 M</title></rect></a><a href="scope.html?q=ASPI"><rect class="it" x="1292.1" y="403.7" width="8.1" height="10.0" fill="#2f7a3e"><title>ASPI · 735 · +1.38% · likuid 2.1 M</title></rect></a><a href="scope.html?q=HBAT"><rect class="it" x="1300.2" y="403.7" width="7.1" height="10.0" fill="#c61a1a"><title>HBAT · 338 · -5.59% · likuid 1.9 M</title></rect></a><a href="scope.html?q=BIPP"><rect class="it" x="1307.3" y="403.7" width="6.9" height="10.0" fill="#a03a3a"><title>BIPP · 44 · -2.22% · likuid 1.8 M</title></rect></a><a href="scope.html?q=BAPA"><rect class="it" x="1292.1" y="413.7" width="9.3" height="7.3" fill="#5a5a5a"><title>BAPA · 79 · +0.00% · likuid 1.7 M</title></rect></a><a href="scope.html?q=TRUE"><rect class="it" x="1292.1" y="421.0" width="9.3" height="7.0" fill="#5a5a5a"><title>TRUE · 20 · +0.00% · likuid 1.7 M</title></rect></a><a href="scope.html?q=BEST"><rect class="it" x="1301.3" y="413.7" width="6.5" height="9.6" fill="#2f7a3e"><title>BEST · 99 · +2.06% · likuid 1.6 M</title></rect></a><a href="scope.html?q=DADA"><rect class="it" x="1307.9" y="413.7" width="6.4" height="9.6" fill="#067a24"><title>DADA · 17 · +6.25% · likuid 1.6 M</title></rect></a><a href="scope.html?q=REAL"><rect class="it" x="1301.3" y="423.3" width="12.9" height="4.7" fill="#b02f2f"><title>REAL · 28 · -3.45% · likuid 1.6 M</title></rect></a></g><g class="tm-g"><rect class="sec" x="1316.2" y="322.5" width="83.8" height="84.0"/><rect x="1316.2" y="322.5" width="83.8" height="16" fill="#2b2b2b"/><text class="tm-s" x="1321.2" y="334.0">Healthcare</text><a href="scope.html?q=KLBF"><rect class="it" x="1318.2" y="340.5" width="37.1" height="40.6" fill="#a03a3a"><title>KLBF · 740 · -1.99% · likuid 41.9 M</title></rect><text class="tm-t" x="1336.8" y="359.4" font-size="9.2" text-anchor="middle">KLBF</text><text class="tm-p" x="1336.8" y="369.6" font-size="7.2" text-anchor="middle">-1.99%</text></a><a href="scope.html?q=CARE"><rect class="it" x="1318.2" y="381.1" width="37.1" height="23.4" fill="#bd2424"><title>CARE · 360 · -3.74% · likuid 24.1 M</title></rect><text class="tm-t" x="1336.8" y="391.6" font-size="8.0" text-anchor="middle">CARE</text><text class="tm-p" x="1336.8" y="400.4" font-size="6.2" text-anchor="middle">-3.74%</text></a><a href="scope.html?q=MMIX"><rect class="it" x="1355.4" y="340.5" width="22.5" height="21.4" fill="#c61a1a"><title>MMIX · 540 · -6.90% · likuid 13.4 M</title></rect></a><a href="scope.html?q=SIDO"><rect class="it" x="1377.8" y="340.5" width="20.2" height="21.4" fill="#2f7a3e"><title>SIDO · 320 · +1.27% · likuid 12.0 M</title></rect></a><a href="scope.html?q=MIKA"><rect class="it" x="1355.4" y="361.9" width="16.7" height="21.5" fill="#5f6b62"><title>MIKA · 1.310 · +0.77% · likuid 10.0 M</title></rect></a><a href="scope.html?q=DKHH"><rect class="it" x="1355.4" y="383.4" width="16.7" height="21.0" fill="#a03a3a"><title>DKHH · 95 · -2.06% · likuid 9.8 M</title></rect></a><a href="scope.html?q=PRDA"><rect class="it" x="1372.1" y="361.9" width="15.0" height="15.8" fill="#5f6b62"><title>PRDA · 3.700 · +0.27% · likuid 6.6 M</title></rect></a><a href="scope.html?q=HEAL"><rect class="it" x="1387.1" y="361.9" width="10.9" height="15.8" fill="#2f7a3e"><title>HEAL · 488 · +1.67% · likuid 4.8 M</title></rect></a><a href="scope.html?q=RSCH"><rect class="it" x="1372.1" y="377.7" width="13.6" height="10.0" fill="#c61a1a"><title>RSCH · 288 · -6.49% · likuid 3.8 M</title></rect></a><a href="scope.html?q=SILO"><rect class="it" x="1385.7" y="377.7" width="12.3" height="10.0" fill="#2f7a3e"><title>SILO · 1.835 · +1.94% · likuid 3.4 M</title></rect></a><a href="scope.html?q=OMED"><rect class="it" x="1372.1" y="387.7" width="11.4" height="9.4" fill="#1f7a35"><title>OMED · 166 · +2.47% · likuid 3.0 M</title></rect></a><a href="scope.html?q=JECX"><rect class="it" x="1372.1" y="397.1" width="11.4" height="7.3" fill="#1f7a35"><title>JECX · 925 · +2.78% · likuid 2.3 M</title></rect></a><a href="scope.html?q=MEDS"><rect class="it" x="1383.5" y="387.7" width="7.4" height="10.1" fill="#2f7a3e"><title>MEDS · 58 · +1.75% · likuid 2.1 M</title></rect></a><a href="scope.html?q=PYFA"><rect class="it" x="1390.9" y="387.7" width="7.1" height="10.1" fill="#5a5a5a"><title>PYFA · 118 · +0.00% · likuid 2.0 M</title></rect></a><a href="scope.html?q=TSPC"><rect class="it" x="1383.5" y="397.8" width="8.8" height="6.7" fill="#6b5f5f"><title>TSPC · 2.250 · -0.44% · likuid 1.6 M</title></rect></a><a href="scope.html?q=EMMI"><rect class="it" x="1392.3" y="397.8" width="5.7" height="6.7" fill="#a03a3a"><title>EMMI · 402 · -1.47% · likuid 1.1 M</title></rect></a></g><g class="tm-g"><rect class="sec" x="1316.2" y="406.4" width="83.8" height="23.6"/><a href="scope.html?q=SMDR"><rect class="it" x="1318.2" y="424.4" width="22.9" height="3.6" fill="#5f6b62"><title>SMDR · 328 · +0.61% · likuid 11.4 M</title></rect></a><a href="scope.html?q=MPXL"><rect class="it" x="1341.2" y="424.4" width="10.3" height="3.6" fill="#1f7a35"><title>MPXL · 254 · +3.25% · likuid 5.1 M</title></rect></a><a href="scope.html?q=ASSA"><rect class="it" x="1351.5" y="424.4" width="9.9" height="3.6" fill="#6b5f5f"><title>ASSA · 492 · -0.40% · likuid 4.9 M</title></rect></a><a href="scope.html?q=WBSA"><rect class="it" x="1361.3" y="424.4" width="7.0" height="3.6" fill="#c61a1a"><title>WBSA · 324 · -5.81% · likuid 3.5 M</title></rect></a><a href="scope.html?q=HATM"><rect class="it" x="1368.4" y="424.4" width="5.9" height="3.6" fill="#2f7a3e"><title>HATM · 376 · +1.62% · likuid 2.9 M</title></rect></a><a href="scope.html?q=BLTA"><rect class="it" x="1374.3" y="424.4" width="4.2" height="3.6" fill="#5a5a5a"><title>BLTA · 30 · +0.00% · likuid 2.1 M</title></rect></a><a href="scope.html?q=BIRD"><rect class="it" x="1378.5" y="424.4" width="4.1" height="3.6" fill="#2f7a3e"><title>BIRD · 1.415 · +1.43% · likuid 2.0 M</title></rect></a><a href="scope.html?q=MITI"><rect class="it" x="1382.6" y="424.4" width="4.1" height="3.6" fill="#2f7a3e"><title>MITI · 198 · +2.06% · likuid 2.0 M</title></rect></a><a href="scope.html?q=TMAS"><rect class="it" x="1386.7" y="424.4" width="3.2" height="3.6" fill="#5a5a5a"><title>TMAS · 114 · +0.00% · likuid 1.6 M</title></rect></a><a href="scope.html?q=TAXI"><rect class="it" x="1389.9" y="424.4" width="3.0" height="3.6" fill="#5a5a5a"><title>TAXI · 10 · +0.00% · likuid 1.5 M</title></rect></a><a href="scope.html?q=KJEN"><rect class="it" x="1393.0" y="424.4" width="2.9" height="3.6" fill="#067a24"><title>KJEN · 103 · +5.10% · likuid 1.4 M</title></rect></a><a href="scope.html?q=PURA"><rect class="it" x="1395.8" y="424.4" width="2.2" height="3.6" fill="#5a5a5a"><title>PURA · 27 · +0.00% · likuid 1.1 M</title></rect></a></g></svg></div><div class="tm-leg"><span style="margin-right:4px">−6%</span><i style="background:#c61a1a" title="-6%"></i><i style="background:#b02f2f" title="-3%"></i><i style="background:#a03a3a" title="-1.5%"></i><i style="background:#5a5a5a" title="0%"></i><i style="background:#2f7a3e" title="+1.5%"></i><i style="background:#1f7a35" title="+3%"></i><i style="background:#067a24" title="+6%"></i><span style="margin-left:4px">+6%</span><span style="margin-left:12px">kotak besar = omzet besar · warna = perubahan hari ini · klik = detail saham</span></div>
+  <div class="sec-h"><div><h2>Posisi &amp; bukti</h2></div></div>
+  <div class="grid3"><section class="card tight"><div class="card-h"><h3>Posisi saya <span class="muted" style="font-weight:500">0/10</span></h3><span class="muted" style="font-size:10.5px">saran harian</span></div>
+    <div class="kosong">Tidak ada posisi terbuka.</div></section><section class="card tight"><div class="card-h"><h3>Tren per sektor</h3><span class="muted" style="font-size:10.5px">titik hijau = tren naik · angka = 20 hari</span></div><div class="strip" style="padding:8px"><span class="chip off" title="Finance · risk-off sejak 2026-09-22"><i class="dot"></i>Finance <span class="num neg">−6.8%</span></span><span class="chip off" title="Consumer NonCyc · risk-off sejak 2026-01-29"><i class="dot"></i>Consumer NonCyc <span class="num neg">−11.7%</span></span><span class="chip off" title="Property · risk-off sejak 2026-01-28"><i class="dot"></i>Property <span class="num neg">−12.3%</span></span><span class="chip off" title="Healthcare · risk-off sejak 2026-01-28"><i class="dot"></i>Healthcare <span class="num neg">−14.9%</span></span><span class="chip off" title="Industrials · risk-off sejak 2026-01-21"><i class="dot"></i>Industrials <span class="num neg">−16.4%</span></span><span class="chip off" title="Transport&amp;Log · risk-off sejak 2026-01-28"><i class="dot"></i>Transport&amp;Log <span class="num neg">−16.9%</span></span><span class="chip off" title="Consumer Cyclic · risk-off sejak 2026-01-29"><i class="dot"></i>Consumer Cyclic <span class="num neg">−20.2%</span></span><span class="chip off" title="Energy · risk-off sejak 2026-01-28"><i class="dot"></i>Energy <span class="num neg">−21.2%</span></span><span class="chip off" title="Technology · risk-off sejak 2025-12-18"><i class="dot"></i>Technology <span class="num neg">−22.0%</span></span><span class="chip off" title="Basic Mat · risk-off sejak 2026-02-02"><i class="dot"></i>Basic Mat <span class="num neg">−24.1%</span></span><span class="chip off" title="Infrastructure · risk-off sejak 2026-01-28"><i class="dot"></i>Infrastructure <span class="num neg">−24.2%</span></span></div></section><section class="card tight"><div class="card-h"><h3>Yang terukur di regime ini</h3><span class="muted" style="font-size:10.5px">uji data 28 Agu 2026 · 5 hari · sudah dikurangi stop &amp; fee</span></div><table class="mini"><tbody><tr><td>Breakout bervolume</td><td class="r"><b class="num neg">−0,61% vs baseline</b></td><td class="muted" style="white-space:normal">negatif — mesin utama sedang tidak bekerja</td></tr><tr><td>↳ hanya likuiditas &gt; Rp 50 M</td><td class="r"><b class="num pos">+2,50%</b></td><td class="muted" style="white-space:normal">satu-satunya tier positif (n=178, sampel tipis)</td></tr><tr><td>↳ micro-cap &lt; Rp 0,5 M</td><td class="r"><b class="num neg">−2,04%</b></td><td class="muted" style="white-space:normal">terburuk — di regime ini soal kelayakan, bukan ukuran</td></tr><tr><td>Reversal oversold (🛡️)</td><td class="r"><b class="num pos">+0,66%</b></td><td class="muted" style="white-space:normal">konsisten 3/3 kuartal — sudut yang masih layak</td></tr><tr><td>RS-leader / JACKPOT</td><td class="r"><b class="num neg">−0,58% / −0,62%</b></td><td class="muted" style="white-space:normal">klaim lama +7,7% TIDAK reproduksi</td></tr></tbody></table><div class="muted" style="font-size:10.5px;padding:6px 9px">Tahan 5 hari tetap optimal saat BEAR. Menang cuma 38% — jangan menilai per-trade.</div></section></div></main>
+    <footer class="ft"><div class="ft-in"><span id="envFoot"></span>Harga tertunda ±15 menit — cek harga live sebelum eksekusi. Bukan rekomendasi investasi.</div></footer>
+  </div>
+</div>
+<script>
+(function(){
+  // GERBANG. Kata sandinya sengaja ditulis apa adanya — lihat catatan di CSS: ini formalitas,
+  // bukan keamanan, dan berpura-pura sebaliknya (mis. dengan hash) justru menyesatkan pembaca
+  // kode berikutnya, karena hash di sisi peramban sama mudahnya dilewati.
+  var SANDI='123';
+  // Jendela sesi. Dihitung dari saat MASUK, bukan dari aktivitas terakhir: "logout tiap 1 jam"
+  // berarti satu jam sejak masuk, bukan satu jam menganggur. Jendela bergulir akan membuat sesi
+  // yang dipakai terus-menerus tidak pernah berakhir sama sekali.
+  var SESI_MS=3600000;
+  var g=document.getElementById('gerbangF');
+  if(g){
+    var inp=document.getElementById('gerbangP'), err=document.getElementById('gerbangE');
+    var sub=document.getElementById('gerbangSub'), jam=null;
+    function kunci(sebab){
+      if(document.documentElement.className.indexOf('terkunci')>=0) return;
+      document.documentElement.className+=' terkunci';
+      try{sessionStorage.removeItem('idxbuka');}catch(e3){}
+      if(sub&&sebab) sub.textContent=sebab;
+      try{inp.focus();}catch(e4){}
+    }
+    // Kalau halaman dibiarkan terbuka melewati jendelanya, ia ikut terkunci. Tanpa ini aturannya
+    // cuma berlaku saat berpindah halaman, dan satu tab yang dibiarkan terbuka semalaman tetap
+    // memperlihatkan isinya.
+    function pasangJam(sisa){
+      if(jam) clearTimeout(jam);
+      jam=setTimeout(function(){ kunci('Sesi 1 jam berakhir. Masukkan kata sandi lagi.'); }, Math.max(1000,sisa));
+    }
+    try{
+      if(sessionStorage.getItem('idxhabis')==='1'){
+        sessionStorage.removeItem('idxhabis');
+        if(sub) sub.textContent='Sesi 1 jam berakhir. Masukkan kata sandi lagi.';
+      }
+      var t0=+sessionStorage.getItem('idxbuka')||0;
+      if(t0>0) pasangJam(t0+SESI_MS-Date.now());
+    }catch(e5){}
+    g.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(inp.value===SANDI){
+        try{sessionStorage.setItem('idxbuka',String(Date.now()));}catch(err2){}
+        document.documentElement.className=document.documentElement.className.replace(/\bterkunci\b/,'').trim();
+        inp.value=''; err.hidden=true;
+        if(sub) sub.textContent='Dasbor pribadi. Masukkan kata sandi untuk melanjutkan.';
+        pasangJam(SESI_MS);
+      } else {
+        err.hidden=false;
+        g.classList.remove('salah'); void g.offsetWidth; g.classList.add('salah');
+        inp.select();
+      }
+    });
+    // Fokus otomatis: autofocus tidak selalu jalan kalau elemennya baru terlihat sesudah CSS.
+    if(document.documentElement.className.indexOf('terkunci')>=0) setTimeout(function(){try{inp.focus();}catch(e2){}},60);
+  }
+  var root=document.documentElement;
+  var TEMA=['light','azure','slate','indigo'];
+  var menu=document.getElementById('temaMenu'), tb=document.getElementById('temaBtn');
+  function tandai(t){
+    if(!menu) return;
+    var b=menu.querySelectorAll('button');
+    for(var i=0;i<b.length;i++) b[i].setAttribute('aria-checked', b[i].getAttribute('data-t')===t?'true':'false');
+  }
+  function tema(t){ if(TEMA.indexOf(t)<0) t='light'; root.setAttribute('data-theme',t); try{localStorage.setItem('idx-theme',t)}catch(e){} tandai(t); }
+  var saved=null; try{saved=localStorage.getItem('idx-theme')}catch(e){}
+  // 'dark' adalah nilai tersimpan dari versi sebelum tema dipecah jadi empat. Dipetakan ke
+  // slate supaya pembaca lama tidak tiba-tiba kembali ke terang tanpa sebab.
+  if(saved==='dark') saved='slate';
+  tema(saved||'light');
+  function buka(v){ if(!menu||!tb) return; menu.hidden=!v; tb.setAttribute('aria-expanded',v?'true':'false'); }
+  if(tb) tb.addEventListener('click',function(e){ e.stopPropagation(); buka(menu.hidden); });
+  if(menu) menu.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-t]'); if(!b) return;
+    tema(b.getAttribute('data-t')); buka(false);
+  });
+  document.addEventListener('click',function(){ buka(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') buka(false); });
+  // ── rel kiri: lipat / buka ───────────────────────────────────────────────
+  // Pilihannya disimpan supaya tidak perlu dilipat ulang tiap pindah halaman. Dibaca SEBELUM
+  // gambar pertama supaya rel tidak sempat terlihat lebar lalu menyempit.
+  (function(){
+    var app=document.getElementById('app'), rb=document.getElementById('relBtn');
+    if(!app) return;
+    var tutup=false; try{tutup=localStorage.getItem('idx-rel')==='tutup'}catch(e){}
+    function set(v){ tutup=v; app.classList.toggle('tutup',v); if(rb){rb.textContent=v?'›':'‹'; rb.title=v?'Buka menu':'Lipat menu';} try{localStorage.setItem('idx-rel',v?'tutup':'buka')}catch(e){} }
+    set(tutup);
+    if(rb) rb.addEventListener('click',function(){ set(!tutup); });
+  })();
+  // ── Penanda lingkungan & peran ────────────────────────────────────────────
+  // Satu berkas melayani tiga tempat; nama host yang menentukan. PERAN (21 Sep 2026):
+  //   Netlify      = SATU-SATUNYA alamat aktif
+  //   GitHub Pages = DIMATIKAN 21 Sep 2026 (Settings → Pages → Source: None)
+  // Cabang github.io di bawah sengaja DIPERTAHANKAN sebagai jaring pengaman: kalau halaman lama masih
+  // tersaji dari cache peramban atau Pages tak sengaja dihidupkan lagi, pengunjung diberi tahu bahwa
+  // itu arsip dan diarahkan ke Netlify. Push ke repo TETAP jalan — Netlify membangun dari repo itu.
+  (function(){
+    var UTAMA='https://loremipsumidx.netlify.app/';
+    var h=location.hostname||'', nama, peran='', ket, tautan='';
+    if(/netlify.app$/i.test(h)){ nama='Netlify'; ket='netlify'; }
+    else if(/github.io$/i.test(h)){ nama='Arsip'; peran='tidak diperbarui'; ket='pages'; tautan=UTAMA; }
+    else if(!h||h==='localhost'||h==='127.0.0.1'){ nama='Lokal'; ket='lokal'; }
+    else { nama=h; ket='lain'; }
+    // Penanda hanya dipasang kalau keadaannya TIDAK normal: arsip github.io atau berkas lokal.
+    // Saat disajikan dari Netlify (keadaan normal) footer dibiarkan bersih tanpa penanda apa pun.
+    var fo=document.getElementById('envFoot');
+    if(fo && ket!=='netlify'){
+      var label=nama+(peran?' · '+peran:'');
+      fo.innerHTML='<span class="env-f '+ket+'">'+label+'</span>'
+        + (tautan?' <a class="env-l" href="'+tautan+'">pindah ke alamat aktif →</a>':'');
+    }
+  })();
+  var ci=document.getElementById('cariIn');
+  if(ci){ addEventListener('keydown',function(e){ if(e.key==='/'&&document.activeElement!==ci&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); ci.focus(); } });
+    document.getElementById('cariForm').addEventListener('submit',function(e){ var q=ci.value.trim().toUpperCase(); if(!q){e.preventDefault();return;} ci.value=q; if(window.__scopeBuka){ e.preventDefault(); window.__scopeBuka(q); } }); }
+  document.querySelectorAll('[data-tabs]').forEach(function(box){
+    // only boxes whose buttons carry data-tab (the index page's tabs use data-p + their own handler in index.js;
+    // without this guard the URL became "#undefined" and every button got .on)
+    var btns=[].slice.call(box.querySelectorAll('.tab')).filter(function(b){return b.dataset.tab}), panes=[].slice.call(document.querySelectorAll('.tabpane[data-of="'+box.id+'"]'));
+    if(!btns.length) return;
+    function pilih(id){ btns.forEach(function(b){b.classList.toggle('on',b.dataset.tab===id)}); panes.forEach(function(p){p.classList.toggle('on',p.id===id)}); try{history.replaceState(null,'','#'+id)}catch(e){} }
+    btns.forEach(function(b){ b.addEventListener('click',function(){ pilih(b.dataset.tab); }); });
+    var h=location.hash.slice(1); pilih(btns.some(function(b){return b.dataset.tab===h})?h:(btns[0]&&btns[0].dataset.tab));
+  });
+  // tabel statis: sortir · saring · paging (tabel screener punya mesinnya sendiri)
+  document.querySelectorAll('.tblwrap:not([data-manual])').forEach(function(w){
+    var table=w.querySelector('table.tbl'); if(!table||!table.tBodies[0]) return;
+    var tbody=table.tBodies[0], rows=[].slice.call(tbody.rows), per=+w.dataset.per||25, page=1, q='';
+    var pager=document.createElement('div'); pager.className='pager'; w.appendChild(pager);
+    function vis(){ return rows.filter(function(r){ return !q || (r.dataset.sym||r.cells[1]&&r.cells[1].textContent||'').toUpperCase().indexOf(q)>-1; }); }
+    function render(){ var el=vis(), pages=Math.max(1,Math.ceil(el.length/per)); if(page>pages)page=pages; if(page<1)page=1;
+      rows.forEach(function(r){ r.classList.add('pg-hidden'); }); var s=(page-1)*per; el.slice(s,s+per).forEach(function(r){ r.classList.remove('pg-hidden'); });
+      var n=w.querySelector('.tbl-n'); if(n) n.textContent=el.length+' baris';
+      if(el.length<=per){ pager.innerHTML=''; pager.style.display='none'; return; } pager.style.display='';
+      pager.innerHTML='<button class="pg-btn" data-d="-1"'+(page<=1?' disabled':'')+'>‹</button><span class="pg-pages">'+page+' / '+pages+'</span><button class="pg-btn" data-d="1"'+(page>=pages?' disabled':'')+'>›</button><span class="pg-info">'+(s+1)+'–'+Math.min(s+per,el.length)+' dari '+el.length+'</span>';
+      [].forEach.call(pager.querySelectorAll('.pg-btn'),function(b){ b.onclick=function(){ page+=+b.dataset.d; render(); }; }); }
+    var cari=w.querySelector('.tbl-cari'); if(cari) cari.addEventListener('input',function(){ q=cari.value.trim().toUpperCase(); page=1; render(); });
+    // Tabel yang kepalanya diisi belakangan oleh skrip halaman punya <thead> KOSONG saat ini
+    // berjalan. Tanpa penjaga ini, barisnya melempar dan MEMBUNUH SELURUH BLOK SKRIP halaman —
+    // termasuk kode halaman yang belum sempat jalan, karena shell dan halaman berbagi satu
+    // <script>. Halaman Keterbukaan mati total karena ini (24 Sep 2026), dan matinya senyap.
+    if(!table.tHead||!table.tHead.rows.length) return;
+    [].forEach.call(table.tHead.rows[table.tHead.rows.length-1].cells,function(th,ci){ if(!th.dataset.sort) return;
+      th.addEventListener('click',function(){ var dir=th.classList.contains('desc')?1:-1;
+        [].forEach.call(table.tHead.querySelectorAll('th'),function(x){x.classList.remove('asc','desc')}); th.classList.add(dir<0?'desc':'asc');
+        var num=th.dataset.sort==='num';
+        rows.sort(function(a,b){ var ca=a.cells[ci], cb=b.cells[ci]; var va=ca.dataset.v!=null?ca.dataset.v:ca.textContent.trim(), vb=cb.dataset.v!=null?cb.dataset.v:cb.textContent.trim();
+          if(num){ va=parseFloat(String(va).replace(/[^0-9.\-−]/g,'').replace('−','-')); vb=parseFloat(String(vb).replace(/[^0-9.\-−]/g,'').replace('−','-')); if(isNaN(va))va=-Infinity; if(isNaN(vb))vb=-Infinity; return (va-vb)*dir; }
+          return String(va).localeCompare(String(vb))*dir; });
+        rows.forEach(function(r){ tbody.appendChild(r); }); page=1; render(); }); });
+    render();
+  });
+  document.addEventListener('click',function(e){ var b=e.target.closest('.ak-copy'); if(!b) return; var code=b.parentNode.querySelector('code'); if(!code) return;
+    var ok=function(){ var t=b.textContent; b.textContent='tersalin'; setTimeout(function(){b.textContent=t},1200); };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(code.getAttribute('data-cmd')||code.textContent).then(ok,ok); else ok(); });
+})();
+
+(function(){
+  // tab
+  document.querySelectorAll("[data-tabs]").forEach(function(bar){
+    var kotak=bar.closest("section")||document;
+    bar.addEventListener("click",function(e){
+      var b=e.target.closest(".tab"); if(!b||!b.dataset.p) return;
+      bar.querySelectorAll(".tab").forEach(function(x){x.classList.toggle("on",x===b)});
+      kotak.querySelectorAll(".tabpane").forEach(function(p){p.classList.toggle("on",p.id===b.dataset.p)});
+      // Keterangan di kanan kepala ikut berganti: keterangan tab lain yang tertinggal di sana
+      // adalah salah keterangan, bukan sekadar mubazir.
+      kotak.querySelectorAll("[data-meta]").forEach(function(m){m.hidden=(m.dataset.meta!==b.dataset.p)});
+    });
+  });
+  // pager 5 baris
+  document.querySelectorAll("table[data-hal]").forEach(function(t){
+    var n=parseInt(t.dataset.hal,10)||5;
+    var baris=[].slice.call(t.tBodies[0]?t.tBodies[0].rows:[]);
+    var maks=Math.ceil(baris.length/n);
+    if(maks<=1) return;
+    var hal=0;
+    var bar=document.createElement("div"); bar.className="pgr";
+    var kiri=document.createElement("button"); kiri.type="button"; kiri.textContent="‹";
+    var kanan=document.createElement("button"); kanan.type="button"; kanan.textContent="›";
+    var ket=document.createElement("span");
+    bar.appendChild(kiri); bar.appendChild(ket); bar.appendChild(kanan);
+    (t.closest(".tbl-scroll")||t).after(bar);
+    function gambar(){
+      baris.forEach(function(r,i){ r.classList.toggle("hid", i<hal*n || i>=(hal+1)*n) });
+      ket.innerHTML="baris <b>"+(hal*n+1)+"–"+Math.min((hal+1)*n,baris.length)+"</b> dari <b>"+baris.length+"</b>";
+      kiri.disabled=(hal===0); kanan.disabled=(hal>=maks-1);
+    }
+    kiri.addEventListener("click",function(){ if(hal>0){hal--;gambar();} });
+    kanan.addEventListener("click",function(){ if(hal<maks-1){hal++;gambar();} });
+    gambar();
+  });
+})();
+</script>
+</body></html>
